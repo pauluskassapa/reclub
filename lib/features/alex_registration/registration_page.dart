@@ -70,10 +70,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
   int get _eventFee => widget.fee ?? widget.event?.price.round() ?? 0;
   bool get _isEligible => _eventType == RegistrationEventType.clubOnly
       ? _isClubMember && !_isCheckingClubMembership
-      : _eventFee > 0;
+      : _eventFee >= 0;
   bool get _canConfirm =>
       _isEligible &&
-      (_eventType == RegistrationEventType.clubOnly || _hasPaid);
+      (_eventType == RegistrationEventType.clubOnly ||
+          _eventFee == 0 ||
+          _hasPaid);
   bool get _needsPayment =>
       _eventType == RegistrationEventType.funMatch &&
       _eventFee > 0 &&

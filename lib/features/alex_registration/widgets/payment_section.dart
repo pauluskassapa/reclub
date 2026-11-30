@@ -35,8 +35,8 @@ class PaymentSection extends StatelessWidget {
     final isClubActivity = eventType == RegistrationEventType.clubOnly;
     final isRestricted =
         isClubActivity && !isClubMember && !isCheckingMembership;
-    final isFree = isClubActivity && isClubMember;
-    final isPriceMissing = !isClubActivity && fee <= 0;
+    final isFree = isClubActivity ? isClubMember : fee <= 0;
+    final isPriceMissing = !isClubActivity && fee < 0;
     final heading = isCheckingMembership
         ? 'Memeriksa keanggotaan club'
         : isRestricted
@@ -52,6 +52,8 @@ class PaymentSection extends StatelessWidget {
         ? 'Kegiatan ini khusus anggota club. Akun ini belum tercatat sebagai anggota.'
         : isClubActivity
         ? 'Kegiatan khusus club ini tidak dipungut biaya untuk anggota.'
+        : isFree
+        ? 'Kegiatan ini tidak dipungut biaya.'
         : isPriceMissing
         ? 'Penyelenggara perlu menetapkan biaya fun match sebelum pendaftaran dapat dikonfirmasi.'
         : hasPaid
