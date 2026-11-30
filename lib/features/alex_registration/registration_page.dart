@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../defrigo_manage_event/models/managed_event.dart';
+import '../defrigo_manage_event/services/community_service.dart';
 import 'models/registration_event_type.dart';
 import 'models/registration_option.dart';
 import 'pages/registration_payment_page.dart';
@@ -19,10 +23,10 @@ class RegistrationPage extends StatefulWidget {
     this.event,
     this.activityName = 'Latihan voli santai',
     this.hostName,
-    this.eventType = RegistrationEventType.funMatch,
-    this.isClubMember = false,
+    this.eventType,
+    this.isClubMember,
     this.hasPaid = false,
-    this.fee = 0,
+    this.fee,
     this.participantName = '',
     this.participantEmail = '',
     this.participantPhone = '',
@@ -31,10 +35,10 @@ class RegistrationPage extends StatefulWidget {
   final ManagedEvent? event;
   final String activityName;
   final String? hostName;
-  final RegistrationEventType eventType;
-  final bool isClubMember;
+  final RegistrationEventType? eventType;
+  final bool? isClubMember;
   final bool hasPaid;
-  final int fee;
+  final int? fee;
   final String participantName;
   final String participantEmail;
   final String participantPhone;
@@ -52,26 +56,35 @@ class _RegistrationPageState extends State<RegistrationPage> {
   int _selectedSchedule = 0;
   int _selectedLocation = 0;
   late bool _hasPaid;
+  bool _isClubMember = false;
+  bool _isCheckingClubMembership = false;
   bool _isSaving = false;
 
   RegistrationSchedule get _schedule => _availableSchedules[_selectedSchedule];
   RegistrationLocation get _location => _availableLocations[_selectedLocation];
-  bool get _isEligible => widget.eventType == RegistrationEventType.clubOnly
-      ? widget.isClubMember
-      : widget.fee > 0;
+  RegistrationEventType get _eventType =>
+      widget.eventType ??
+      (widget.event?.isCommunityEvent == true
+          ? RegistrationEventType.clubOnly
+          : RegistrationEventType.funMatch);
+  int get _eventFee => widget.fee ?? widget.event?.price.round() ?? 0;
+  bool get _isEligible => _eventType == RegistrationEventType.clubOnly
+      ? _isClubMember && !_isCheckingClubMembership
+      : _eventFee > 0;
   bool get _canConfirm =>
       _isEligible &&
-      (widget.eventType == RegistrationEventType.clubOnly || _hasPaid);
+      (_eventType == RegistrationEventType.clubOnly || _hasPaid);
   bool get _needsPayment =>
-      widget.eventType == RegistrationEventType.funMatch &&
-      widget.fee > 0 &&
+      _eventType == RegistrationEventType.funMatch &&
+      _eventFee > 0 &&
       !_hasPaid;
   int get _registrationFee =>
-      widget.eventType == RegistrationEventType.clubOnly ? 0 : widget.fee;
+      _eventType == RegistrationEventType.clubOnly ? 0 : _eventFee;
   String get _confirmationLabel {
     if (_isSaving) return 'Menyimpan pendaftaran...';
+    if (_isCheckingClubMembership) return 'Memeriksa keanggotaan club...';
     if (!_isEligible) {
-      return widget.eventType == RegistrationEventType.clubOnly
+      return _eventType == RegistrationEventType.clubOnly
           ? 'Khusus anggota club'
           : 'Biaya belum ditentukan';
     }
@@ -99,7 +112,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       RegistrationSchedule(
         title: event.category,
         date: _formatDate(event.dateTime),
-        time: '${_formatTime(event.dateTime)} WIB',
+        time: '${_formatHour(event.startHour)}–${_formatHour(event.endHour)} WIB',
       ),
     ];
   }
@@ -139,8 +152,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
         '${months[dateTime.month - 1]} ${dateTime.year}';
   }
 
-  String _formatTime(DateTime dateTime) =>
-      '${dateTime.hour.toString().padLeft(2, '0')}.${dateTime.minute.toString().padLeft(2, '0')}';
+  String _formatHour(int hour) => '${hour.toString().padLeft(2, '0')}.00';
 
   @override
   void initState() {
@@ -149,6 +161,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
     _emailController = TextEditingController(text: widget.participantEmail);
     _phoneController = TextEditingController(text: widget.participantPhone);
     _hasPaid = widget.hasPaid;
+    _isClubMember = widget.isClubMember ?? false;
+    _isCheckingClubMembership =
+        _eventType == RegistrationEventType.clubOnly &&
+        widget.isClubMember == null &&
+        widget.event?.communityId != null;
+    if (_isCheckingClubMembership) unawaited(_loadClubMembership());
     _nameController.addListener(_refreshSummary);
     _emailController.addListener(_refreshSummary);
     _phoneController.addListener(_refreshSummary);
@@ -166,6 +184,29 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   void _refreshSummary() => setState(() {});
+
+  Future<void> _loadClubMembership() async {
+    final communityId = widget.event?.communityId;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    var isMember = false;
+
+    if (communityId != null && userId != null) {
+      try {
+        final members = await CommunityService.instance.fetchMembers(communityId);
+        isMember = members.any(
+          (member) => member['user_id']?.toString() == userId,
+        );
+      } catch (_) {
+        isMember = false;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isClubMember = isMember;
+      _isCheckingClubMembership = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +239,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
               category: widget.event?.category,
               description: widget.event?.description,
               date: widget.event == null ? null : _formatDate(widget.event!.dateTime),
-              time: widget.event == null ? null : '${_formatTime(widget.event!.dateTime)} WIB',
+              time: widget.event == null
+                  ? null
+                  : '${_formatHour(widget.event!.startHour)}–${_formatHour(widget.event!.endHour)} WIB',
               location: widget.event?.location,
             ),
             const SizedBox(height: 16),
@@ -222,8 +265,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
             const SizedBox(height: 12),
             PaymentSection(
               fee: _registrationFee,
-              eventType: widget.eventType,
-              isClubMember: widget.isClubMember,
+              eventType: _eventType,
+              isClubMember: _isClubMember,
+              isCheckingMembership: _isCheckingClubMembership,
               hasPaid: _hasPaid,
             ),
             const SizedBox(height: 12),
@@ -258,7 +302,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
         MaterialPageRoute<bool>(
           builder: (_) => RegistrationPaymentPage(
             activityName: widget.event?.name ?? widget.activityName,
-            fee: widget.fee,
+            fee: _eventFee,
             schedule: _schedule.label,
             location: _location.name,
           ),
@@ -281,7 +325,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     try {
       await _registrationRepository.saveRegistration(
         activityTitle: widget.event?.name ?? widget.activityName,
-        category: widget.event?.category ?? widget.eventType.label,
+        category: widget.event?.category ?? _eventType.label,
         participantName: _nameController.text,
       );
     } on RegistrationSaveException {
