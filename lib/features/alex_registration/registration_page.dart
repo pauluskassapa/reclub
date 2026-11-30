@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../defrigo_manage_event/models/managed_event.dart';
+import '../defrigo_manage_event/models/managed_event.dart';
 import 'models/registration_event_type.dart';
 import 'models/registration_option.dart';
 import 'pages/registration_payment_page.dart';
