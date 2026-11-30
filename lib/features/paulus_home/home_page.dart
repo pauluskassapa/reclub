@@ -408,6 +408,10 @@ class _HomePageState extends State<HomePage> {
           activityName: activity.title,
           hostName: activity.hostName,
           fee: activity.fee,
+          activitySchedule: activity.schedule,
+          activityLocation: activity.location,
+          eventType: activity.eventType.name,
+          isCommunityMember: null,
         ),
       ),
     );

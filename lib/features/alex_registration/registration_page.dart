@@ -15,6 +15,10 @@ class RegistrationPage extends StatefulWidget {
     this.activityName = 'Latihan voli santai',
     this.hostName = 'Jakarta Volley Community',
     this.fee = 0,
+    this.activitySchedule,
+    this.activityLocation,
+    this.eventType = 'public',
+    this.isCommunityMember,
     this.participantName = '',
     this.participantEmail = '',
     this.participantPhone = '',
@@ -23,6 +27,10 @@ class RegistrationPage extends StatefulWidget {
   final String activityName;
   final String hostName;
   final int fee;
+  final String? activitySchedule;
+  final String? activityLocation;
+  final String eventType;
+  final bool? isCommunityMember;
   final String participantName;
   final String participantEmail;
   final String participantPhone;
@@ -38,24 +46,28 @@ class _RegistrationPageState extends State<RegistrationPage> {
   late final TextEditingController _phoneController;
   int _selectedSchedule = 0;
   int _selectedLocation = 0;
+  late final List<RegistrationSchedule> _schedules;
+  late final List<RegistrationLocation> _locations;
 
   RegistrationSchedule get _schedule => _schedules[_selectedSchedule];
   RegistrationLocation get _location => _locations[_selectedLocation];
 
-  static const _schedules = [
-    RegistrationSchedule(title: 'Sabtu pagi', date: 'Sabtu, 14 November 2026', time: '08.00–10.00 WIB'),
-    RegistrationSchedule(title: 'Minggu sore', date: 'Minggu, 15 November 2026', time: '16.00–18.00 WIB'),
-    RegistrationSchedule(title: 'Rabu malam', date: 'Rabu, 18 November 2026', time: '19.00–21.00 WIB'),
-  ];
-
-  static const _locations = [
-    RegistrationLocation(name: 'GOR Sunter', address: 'Jl. Danau Sunter Selatan, Jakarta Utara'),
-    RegistrationLocation(name: 'Lapangan Voli Kelapa Gading', address: 'Jl. Boulevard Raya, Jakarta Utara'),
-  ];
-
   @override
   void initState() {
     super.initState();
+    _schedules = [
+      RegistrationSchedule(
+        title: 'Jadwal kegiatan',
+        date: _valueOrDefault(widget.activitySchedule, 'Jadwal menyusul'),
+        time: '',
+      ),
+    ];
+    _locations = [
+      RegistrationLocation(
+        name: _valueOrDefault(widget.activityLocation, 'Lokasi menyusul'),
+        address: widget.hostName,
+      ),
+    ];
     _nameController = TextEditingController(text: widget.participantName);
     _emailController = TextEditingController(text: widget.participantEmail);
     _phoneController = TextEditingController(text: widget.participantPhone);
@@ -92,7 +104,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ),
         title: const Text(
           'Daftar kegiatan',
-          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.text,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         centerTitle: false,
       ),
@@ -102,8 +118,16 @@ class _RegistrationPageState extends State<RegistrationPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            _ActivityIntro(activityName: widget.activityName, hostName: widget.hostName),
+            _ActivityIntro(
+              activityName: widget.activityName,
+              hostName: widget.hostName,
+            ),
             const SizedBox(height: 16),
+            _EventTypeNotice(
+              eventType: widget.eventType,
+              isCommunityMember: widget.isCommunityMember,
+            ),
+            const SizedBox(height: 12),
             ParticipantForm(
               nameController: _nameController,
               emailController: _emailController,
@@ -140,15 +164,36 @@ class _RegistrationPageState extends State<RegistrationPage> {
     );
   }
 
-  String _valueOrDash(String value) => value.trim().isEmpty ? '—' : value.trim();
+  String _valueOrDash(String value) =>
+      value.trim().isEmpty ? '—' : value.trim();
+
+  String _valueOrDefault(String? value, String fallback) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? fallback : trimmed;
+  }
 
   void _confirmRegistration() {
     if (!_formKey.currentState!.validate()) return;
+    if (widget.eventType == 'community' && widget.isCommunityMember != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kegiatan ini khusus anggota klub. Status anggota belum aktif.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 40),
+        icon: const Icon(
+          Icons.check_circle,
+          color: AppColors.primary,
+          size: 40,
+        ),
         title: const Text('Pendaftaran berhasil'),
         content: Text(
           '${_nameController.text.trim()}, kamu terdaftar untuk ${widget.activityName} pada ${_schedule.label}.',
@@ -161,6 +206,46 @@ class _RegistrationPageState extends State<RegistrationPage> {
             },
             child: const Text('Selesai'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EventTypeNotice extends StatelessWidget {
+  const _EventTypeNotice({
+    required this.eventType,
+    required this.isCommunityMember,
+  });
+
+  final String eventType;
+  final bool? isCommunityMember;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCommunity = eventType == 'community';
+    final text = isCommunity
+        ? isCommunityMember == true
+              ? 'Kegiatan khusus anggota klub'
+              : 'Kegiatan khusus anggota klub. Gabung klub terlebih dahulu.'
+        : 'Kegiatan terbuka untuk umum';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isCommunity
+            ? const Color(0xFFFFF8E6)
+            : AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isCommunity ? Icons.groups_outlined : Icons.public_outlined,
+            color: isCommunity ? const Color(0xFFB7791F) : AppColors.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
         ],
       ),
     );
@@ -201,9 +286,22 @@ class _ActivityIntro extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(activityName, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  activityName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('Diselenggarakan oleh $hostName', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12)),
+                Text(
+                  'Diselenggarakan oleh $hostName',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
           ),
