@@ -18,7 +18,7 @@ class FeaturedSection extends StatelessWidget {
     this.additionalActivities = const [],
     required this.onCreateActivity,
     required this.onJoinActivity,
-    required this.currentUserName,
+    required this.currentUserId,
     this.deviceLocation,
   });
 
@@ -31,7 +31,7 @@ class FeaturedSection extends StatelessWidget {
   final List<Activity> additionalActivities;
   final VoidCallback onCreateActivity;
   final ValueChanged<Activity> onJoinActivity;
-  final String currentUserName;
+  final String? currentUserId;
   final NearbyLocation? deviceLocation;
 
   @override
@@ -120,8 +120,8 @@ class FeaturedSection extends StatelessWidget {
               activity: activity,
               distanceKm: distance,
               onJoin:
-                  activity.hostName.toLowerCase() ==
-                      currentUserName.trim().toLowerCase()
+                  activity.hostUserId != null &&
+                      activity.hostUserId == currentUserId
                   ? null
                   : () => onJoinActivity(activity),
             );

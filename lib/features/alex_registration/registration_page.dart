@@ -96,14 +96,32 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   static const _demoSchedules = [
-    RegistrationSchedule(title: 'Sabtu pagi', date: 'Sabtu, 28 November 2026', time: '08.00–10.00 WIB'),
-    RegistrationSchedule(title: 'Minggu sore', date: 'Minggu, 29 November 2026', time: '16.00–18.00 WIB'),
-    RegistrationSchedule(title: 'Rabu malam', date: 'Rabu, 2 Desember 2026', time: '19.00–21.00 WIB'),
+    RegistrationSchedule(
+      title: 'Sabtu pagi',
+      date: 'Sabtu, 28 November 2026',
+      time: '08.00–10.00 WIB',
+    ),
+    RegistrationSchedule(
+      title: 'Minggu sore',
+      date: 'Minggu, 29 November 2026',
+      time: '16.00–18.00 WIB',
+    ),
+    RegistrationSchedule(
+      title: 'Rabu malam',
+      date: 'Rabu, 2 Desember 2026',
+      time: '19.00–21.00 WIB',
+    ),
   ];
 
   static const _demoLocations = [
-    RegistrationLocation(name: 'GOR Sunter', address: 'Jl. Danau Sunter Selatan, Jakarta Utara'),
-    RegistrationLocation(name: 'Lapangan Voli Kelapa Gading', address: 'Jl. Boulevard Raya, Jakarta Utara'),
+    RegistrationLocation(
+      name: 'GOR Sunter',
+      address: 'Jl. Danau Sunter Selatan, Jakarta Utara',
+    ),
+    RegistrationLocation(
+      name: 'Lapangan Voli Kelapa Gading',
+      address: 'Jl. Boulevard Raya, Jakarta Utara',
+    ),
   ];
 
   List<RegistrationSchedule> get _availableSchedules {
@@ -114,7 +132,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
       RegistrationSchedule(
         title: event.category,
         date: _formatDate(event.dateTime),
-        time: '${_formatHour(event.startHour)}–${_formatHour(event.endHour)} WIB',
+        time:
+            '${_formatHour(event.startHour)}–${_formatHour(event.endHour)} WIB',
       ),
     ];
   }
@@ -194,7 +213,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
     if (communityId != null && userId != null) {
       try {
-        final members = await CommunityService.instance.fetchMembers(communityId);
+        final members = await CommunityService.instance.fetchMembers(
+          communityId,
+        );
         isMember = members.any(
           (member) => member['user_id']?.toString() == userId,
         );
@@ -225,7 +246,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ),
         title: const Text(
           'Daftar kegiatan',
-          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: AppColors.text,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         centerTitle: false,
       ),
@@ -240,7 +265,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
               hostName: widget.hostName ?? 'Penyelenggara kegiatan',
               category: widget.event?.category,
               description: widget.event?.description,
-              date: widget.event == null ? null : _formatDate(widget.event!.dateTime),
+              date: widget.event == null
+                  ? null
+                  : _formatDate(widget.event!.dateTime),
               time: widget.event == null
                   ? null
                   : '${_formatHour(widget.event!.startHour)}–${_formatHour(widget.event!.endHour)} WIB',
@@ -284,7 +311,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
             ),
             const SizedBox(height: 16),
             ConfirmationButton(
-              onPressed: _isEligible && !_isSaving ? _handlePrimaryAction : null,
+              onPressed: _isEligible && !_isSaving
+                  ? _handlePrimaryAction
+                  : null,
               label: _confirmationLabel,
             ),
           ],
@@ -293,7 +322,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
     );
   }
 
-  String _valueOrDash(String value) => value.trim().isEmpty ? '—' : value.trim();
+  String _valueOrDash(String value) =>
+      value.trim().isEmpty ? '—' : value.trim();
 
   Future<void> _handlePrimaryAction() async {
     if (!_isEligible || _isSaving || !_formKey.currentState!.validate()) return;
@@ -337,7 +367,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Pendaftaran gagal disimpan. Periksa koneksi lalu coba lagi.'),
+            content: Text(
+              'Pendaftaran gagal disimpan. Periksa koneksi lalu coba lagi.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -349,7 +381,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 40),
+        icon: const Icon(
+          Icons.check_circle,
+          color: AppColors.primary,
+          size: 40,
+        ),
         title: const Text('Pendaftaran berhasil'),
         content: Text(
           '${_nameController.text.trim()}, kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
@@ -418,33 +454,60 @@ class _ActivityIntro extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(activityName, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text(
+                      activityName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Diselenggarakan oleh $hostName', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12)),
+                    Text(
+                      'Diselenggarakan oleh $hostName',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          if (category != null || description != null || date != null || location != null) ...[
+          if (category != null ||
+              description != null ||
+              date != null ||
+              location != null) ...[
             const SizedBox(height: 14),
-            if (category != null) _EventDetailLine(icon: Icons.sports, value: category!),
+            if (category != null)
+              _EventDetailLine(icon: Icons.sports, value: category!),
             if (description != null && description!.trim().isNotEmpty) ...[
               const SizedBox(height: 7),
               Text(
                 description!,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12, height: 1.35),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  fontSize: 12,
+                  height: 1.35,
+                ),
               ),
             ],
             if (date != null) ...[
               const SizedBox(height: 8),
-              _EventDetailLine(icon: Icons.calendar_month_outlined, value: '$date · $time'),
+              _EventDetailLine(
+                icon: Icons.calendar_month_outlined,
+                value: '$date · $time',
+              ),
             ],
             if (location != null) ...[
               const SizedBox(height: 7),
-              _EventDetailLine(icon: Icons.location_on_outlined, value: location!),
+              _EventDetailLine(
+                icon: Icons.location_on_outlined,
+                value: location!,
+              ),
             ],
           ],
         ],
@@ -468,7 +531,10 @@ class _EventDetailLine extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.92),
+              fontSize: 12,
+            ),
           ),
         ),
       ],

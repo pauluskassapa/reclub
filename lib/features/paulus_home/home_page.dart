@@ -29,11 +29,13 @@ class HomePage extends StatefulWidget {
     this.userName = 'Teman',
     this.userBio = '',
     this.isGuest = false,
+    this.userId,
   });
 
   final String userName;
   final String userBio;
   final bool isGuest;
+  final String? userId;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -152,7 +154,7 @@ class _HomePageState extends State<HomePage> {
                     ],
                     onCreateActivity: _openManageEvents,
                     onJoinActivity: _openRegistration,
-                    currentUserName: widget.userName,
+                    currentUserId: widget.userId,
                     deviceLocation: _deviceLocation,
                   ),
                   PopularClubsSection(
@@ -411,12 +413,30 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openRegistration(Activity activity) {
+    final startsAt = activity.startsAt ?? DateTime.now();
+    final endsAt = activity.endsAt ?? startsAt.add(const Duration(hours: 2));
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => RegistrationPage(
-          activityName: activity.title,
+          event: ManagedEvent(
+            id: activity.id ?? 'home-${activity.title.hashCode}',
+            name: activity.title,
+            description: activity.description,
+            dateTime: DateTime(startsAt.year, startsAt.month, startsAt.day),
+            startHour: startsAt.hour,
+            endHour: endsAt.hour,
+            location: activity.location,
+            category: activity.category,
+            capacity: activity.capacity,
+            currentParticipants: activity.participants,
+            price: activity.fee.toDouble(),
+            eventType: activity.eventType.name,
+            hostUserId: activity.hostUserId ?? '',
+            communityId: activity.communityId,
+            latitude: activity.latitude,
+            longitude: activity.longitude,
+          ),
           hostName: activity.hostName,
-          fee: activity.fee,
         ),
       ),
     );

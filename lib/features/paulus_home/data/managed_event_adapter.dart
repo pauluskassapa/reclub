@@ -16,7 +16,18 @@ Activity _toActivity(ManagedEvent event) {
     }
   }
 
-  final date = event.dateTime;
+  final startsAt = DateTime(
+    event.dateTime.year,
+    event.dateTime.month,
+    event.dateTime.day,
+    event.startHour,
+  );
+  final endsAt = DateTime(
+    event.dateTime.year,
+    event.dateTime.month,
+    event.dateTime.day,
+    event.endHour,
+  );
   const weekdays = [
     'Senin',
     'Selasa',
@@ -26,24 +37,32 @@ Activity _toActivity(ManagedEvent event) {
     'Sabtu',
     'Minggu',
   ];
-  final hour = date.hour.toString().padLeft(2, '0');
-  final minute = date.minute.toString().padLeft(2, '0');
+  final startHour = startsAt.hour.toString().padLeft(2, '0');
+  final endHour = endsAt.hour.toString().padLeft(2, '0');
 
   return Activity(
+    id: event.id,
     title: event.name,
     category: event.category,
     location: event.location,
-    schedule: '${weekdays[date.weekday - 1]}, $hour.$minute',
+    schedule: '${weekdays[startsAt.weekday - 1]}, $startHour.00–$endHour.00',
     imagePath: _imageForCategory(event.category),
-    timeGroup: date.weekday >= DateTime.saturday
+    timeGroup: startsAt.weekday >= DateTime.saturday
         ? ActivityTimeGroup.weekend
         : ActivityTimeGroup.weekday,
-    participants: 0,
-    capacity: 0,
+    participants: event.currentParticipants,
+    capacity: event.capacity,
     description: event.description,
-    startsAt: date,
-    latitude: knownLocation?.latitude,
-    longitude: knownLocation?.longitude,
+    hostUserId: event.hostUserId,
+    communityId: event.communityId,
+    eventType: event.isCommunityEvent
+        ? ActivityEventType.community
+        : ActivityEventType.public,
+    fee: event.price.round(),
+    startsAt: startsAt,
+    endsAt: endsAt,
+    latitude: event.latitude ?? knownLocation?.latitude,
+    longitude: event.longitude ?? knownLocation?.longitude,
   );
 }
 
