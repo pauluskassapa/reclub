@@ -121,7 +121,7 @@ class EventService {
     }
 
     if (price < 0) {
-      throw Exception('Harga harus di atas 0.');
+      throw Exception('Harga tidak boleh negatif.');
     }
 
     if (eventType == 'community' && communityId == null) {
