@@ -13,6 +13,8 @@ class Activity {
     this.id,
     this.description = '',
     this.hostName = 'Komunitas RECLUB',
+    this.hostUserId,
+    this.communityId,
     this.eventType = ActivityEventType.public,
     this.fee = 0,
     this.startsAt,
@@ -32,6 +34,8 @@ class Activity {
   final String? id;
   final String description;
   final String hostName;
+  final String? hostUserId;
+  final String? communityId;
   final ActivityEventType eventType;
   final int fee;
   final DateTime? startsAt;
