@@ -132,4 +132,28 @@ class CommunityService {
         .eq('community_id', communityId)
         .eq('user_id', userId);
   }
+
+  Future<List<ManagedCommunity>> fetchMyManagedCommunities() async {
+    final response = await _client
+        .from('community_members')
+        .select('communities(*)')
+        .eq('user_id', _userId)
+        .inFilter('role', ['owner', 'admin']);
+
+    final communities = <ManagedCommunity>[];
+
+    for (final item in response as List) {
+      final data = item['communities'];
+
+      if (data != null) {
+        communities.add(
+          ManagedCommunity.fromMap(
+            Map<String, dynamic>.from(data),
+          ),
+        );
+      }
+    }
+
+    return communities;
+  }
 }
