@@ -6,10 +6,16 @@ import '../models/activity.dart';
 import '../pages/activity_summary_page.dart';
 
 class ActivityCard extends StatelessWidget {
-  const ActivityCard({super.key, required this.activity, this.distanceKm});
+  const ActivityCard({
+    super.key,
+    required this.activity,
+    this.distanceKm,
+    this.onJoin,
+  });
 
   final Activity activity;
   final double? distanceKm;
+  final VoidCallback? onJoin;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +102,16 @@ class ActivityCard extends StatelessWidget {
                           style: const TextStyle(
                             color: AppColors.mutedText,
                             fontSize: 11,
+                          ),
+                        ),
+                      ],
+                      if (onJoin != null) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 32,
+                          child: OutlinedButton(
+                            onPressed: onJoin,
+                            child: const Text('Ikut kegiatan'),
                           ),
                         ),
                       ],

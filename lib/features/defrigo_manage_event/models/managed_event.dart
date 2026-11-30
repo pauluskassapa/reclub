@@ -40,11 +40,15 @@ class ManagedEvent {
   bool get isCommunityEvent => eventType == 'community';
 
   factory ManagedEvent.fromMap(Map<String, dynamic> map) {
+    final parsedDate = DateTime.parse(
+      map['event_date'].toString(),
+    );
+
     return ManagedEvent(
       id: map['id'].toString(),
       name: map['name'] ?? '',
       description: map['description'] ?? '',
-      dateTime: DateTime.parse(map['event_date']),
+      dateTime: DateTime(parsedDate.year, parsedDate.month, parsedDate.day),
       startHour: (map['start_hour'] as num).toInt(),
       endHour: (map['end_hour'] as num).toInt(),
       location: map['location'] ?? '',
@@ -68,7 +72,7 @@ class ManagedEvent {
       'category': category,
       'event_type': eventType,
       'community_id': communityId,
-      'event_date': '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}',
+      'event_date': '${dateTime.year}-' '${dateTime.month.toString().padLeft(2, '0')}-' '${dateTime.day.toString().padLeft(2, '0')}',
       'start_hour': startHour,
       'end_hour': endHour,
       'location': location,

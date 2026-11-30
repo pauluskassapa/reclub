@@ -394,6 +394,132 @@ class _ManageEventPageState extends State<ManageEventPage> {
     );
   }
 
+
+  Future<void> _selectEventHour({required bool isStart}) async {
+    final selectedHour = isStart ? _startHour : _endHour;
+
+    final initialTime = TimeOfDay(
+      hour: selectedHour ?? (isStart ? 8 : 10),
+      minute: 0,
+    );
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
+      helpText: isStart ? 'Pilih Jam Mulai' : 'Pilih Jam Selesai',
+      cancelText: 'Batal',
+      confirmText: 'Simpan',
+    );
+
+    if (pickedTime == null || !mounted) return;
+
+    setState(() {
+      if (isStart) {
+        _startHour = pickedTime.hour;
+      } else {
+        _endHour = pickedTime.hour;
+      }
+    });
+  }
+
+  Widget _buildEventTimePicker() {
+    String formatHour(int? hour) {
+      if (hour == null) return 'Pilih jam';
+
+      return '${hour.toString().padLeft(2, '0')}:00';
+    }
+
+    Widget buildTimeButton({
+      required String title,
+      required int? hour,
+      required bool isStart,
+    }) {
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: AppColors.text,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _selectEventHour(isStart: isStart),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 16,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        formatHour(hour),
+                        style: TextStyle(
+                          color: hour == null
+                              ? AppColors.mutedText
+                              : AppColors.text,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Jam Kegiatan',
+          style: TextStyle(
+            color: AppColors.text,
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            buildTimeButton(
+              title: 'Jam Mulai',
+              hour: _startHour,
+              isStart: true,
+            ),
+            const SizedBox(width: 12),
+            buildTimeButton(
+              title: 'Jam Selesai',
+              hour: _endHour,
+              isStart: false,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   void _onGpsLocationSelected(Position position) {
     setState(() {
       _latitude = position.latitude;
@@ -615,7 +741,7 @@ class _ManageEventPageState extends State<ManageEventPage> {
                         },
                       ),
                       const SizedBox(height: 18),
-                      
+                      _buildEventTimePicker(),
                       const SizedBox(height: 18),
                       EventCapacityField(
                         controller: _capacityController,

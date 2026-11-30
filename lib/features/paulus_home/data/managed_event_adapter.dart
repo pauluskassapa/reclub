@@ -40,6 +40,8 @@ Activity _toActivity(ManagedEvent event) {
         : ActivityTimeGroup.weekday,
     participants: 0,
     capacity: 0,
+    description: event.description,
+    startsAt: date,
     latitude: knownLocation?.latitude,
     longitude: knownLocation?.longitude,
   );

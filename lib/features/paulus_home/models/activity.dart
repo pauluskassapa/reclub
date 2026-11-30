@@ -10,6 +10,13 @@ class Activity {
     required this.timeGroup,
     required this.participants,
     required this.capacity,
+    this.id,
+    this.description = '',
+    this.hostName = 'Komunitas RECLUB',
+    this.eventType = ActivityEventType.public,
+    this.fee = 0,
+    this.startsAt,
+    this.endsAt,
     this.latitude,
     this.longitude,
   });
@@ -22,6 +29,15 @@ class Activity {
   final ActivityTimeGroup timeGroup;
   final int participants;
   final int capacity;
+  final String? id;
+  final String description;
+  final String hostName;
+  final ActivityEventType eventType;
+  final int fee;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
   final double? latitude;
   final double? longitude;
 }
+
+enum ActivityEventType { public, community }
