@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../defrigo_manage_event/models/managed_event.dart';
 import '../defrigo_manage_event/pages/manage_event_page.dart';
+import '../alex_registration/registration_page.dart';
 import 'data/managed_event_adapter.dart';
 import 'data/nearby_locations.dart';
 import 'models/activity.dart';
 import 'services/device_location_service.dart';
+import 'services/managed_event_service.dart';
 import '../daniel_detail/widgets/detail_community_chat.dart';
 import '../auth/auth_service.dart';
 import '../paulus_feed/feed_page.dart';
@@ -46,6 +48,13 @@ class _HomePageState extends State<HomePage> {
   NearbyLocation? _deviceLocation;
   bool _isLocating = false;
   List<ManagedEvent> _managedEvents = const [];
+  List<Activity> _remoteActivities = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteActivities();
+  }
 
   @override
   void dispose() {
@@ -131,10 +140,13 @@ class _HomePageState extends State<HomePage> {
                     selectedLocation: _selectedLocation,
                     radiusKm: _radiusKm,
                     onClearFilters: _clearHomeFilters,
-                    additionalActivities: managedEventsToActivities(
-                      _managedEvents,
-                    ),
+                    additionalActivities: [
+                      ...managedEventsToActivities(_managedEvents),
+                      ..._remoteActivities,
+                    ],
                     onCreateActivity: _openManageEvents,
+                    onJoinActivity: _openRegistration,
+                    currentUserName: widget.userName,
                     deviceLocation: _deviceLocation,
                   ),
                   PopularClubsSection(
@@ -381,5 +393,23 @@ class _HomePageState extends State<HomePage> {
 
   void _onEventsChanged(List<ManagedEvent> events) {
     setState(() => _managedEvents = List.unmodifiable(events));
+  }
+
+  Future<void> _loadRemoteActivities() async {
+    final activities = await const ManagedEventService().fetchActivities();
+    if (!mounted) return;
+    setState(() => _remoteActivities = activities);
+  }
+
+  void _openRegistration(Activity activity) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RegistrationPage(
+          activityName: activity.title,
+          hostName: activity.hostName,
+          fee: activity.fee,
+        ),
+      ),
+    );
   }
 }
