@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../../core/theme/app_colors.dart';
 
@@ -6,9 +7,66 @@ class EventLocationField extends StatelessWidget {
   const EventLocationField({
     super.key,
     required this.controller,
+    required this.onLocationSelected,
   });
 
   final TextEditingController controller;
+  final ValueChanged<Position> onLocationSelected;
+
+  Future<void> _getCurrentLocation(BuildContext context) async {
+    try {
+      final serviceEnabled =
+          await Geolocator.isLocationServiceEnabled();
+
+      if (!serviceEnabled) {
+        throw Exception(
+          'Aktifkan GPS atau layanan lokasi perangkat.',
+        );
+      }
+
+      var permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied) {
+        throw Exception('Izin lokasi belum diberikan.');
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        throw Exception(
+          'Izin lokasi diblokir. Aktifkan melalui pengaturan perangkat anda.',
+        );
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+        ),
+      );
+
+      onLocationSelected(position);
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Lokasi GPS berhasil diambil.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +109,31 @@ class EventLocationField extends StatelessWidget {
 
             return null;
           },
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _getCurrentLocation(context),
+            icon: const Icon(Icons.my_location),
+            label: const Text('Gunakan Lokasi GPS'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              side: const BorderSide(color: AppColors.primary),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'GPS menyimpan koordinat lokasi. Nama tempat tetap dapat kamu isi atau ubah secara manual.',
+          style: TextStyle(
+            color: AppColors.mutedText,
+            fontSize: 12,
+          ),
         ),
       ],
     );
