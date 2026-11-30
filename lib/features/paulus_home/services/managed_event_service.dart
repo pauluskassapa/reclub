@@ -13,7 +13,7 @@ class ManagedEventService {
       final response = await http
           .get(
             Uri.parse(
-              '${SupabaseCommunityService.supabaseUrl}/rest/v1/managed_events?select=*',
+              '${SupabaseCommunityService.supabaseUrl}/rest/v1/events?select=*',
             ),
             headers: {
               'apikey': SupabaseCommunityService.supabasePublishableKey,
@@ -48,13 +48,15 @@ class ActivityRemoteMapper {
 
     final category = _text(json, ['category', 'sport', 'sport_type']);
     final location = _text(json, ['location', 'venue', 'address']);
-    final startsAt = _date(json, [
-      'starts_at',
-      'start_at',
-      'date_time',
-      'date',
-    ]);
-    final endsAt = _date(json, ['ends_at', 'end_at', 'end_date_time']);
+    final eventDate = _date(json, ['event_date', 'date']);
+    final startHour = _optionalNumber(json, ['start_hour']);
+    final endHour = _optionalNumber(json, ['end_hour']);
+    final startsAt =
+        _date(json, ['starts_at', 'start_at', 'date_time']) ??
+        _atHour(eventDate, startHour);
+    final endsAt =
+        _date(json, ['ends_at', 'end_at', 'end_date_time']) ??
+        _atHour(eventDate, endHour);
     final eventType = _text(json, ['event_type', 'type']).toLowerCase();
 
     return Activity(
@@ -72,11 +74,12 @@ class ActivityRemoteMapper {
           : ActivityTimeGroup.weekday,
       participants: _number(json, ['participants', 'participant_count']),
       capacity: _number(json, ['capacity', 'max_participants']),
-      hostName: _text(json, [
-        'host_name',
-        'creator_name',
-        'organizer_name',
-      ]).ifEmpty('Komunitas RECLUB'),
+      hostName:
+          _text(json, ['host_name', 'creator_name', 'organizer_name']).isEmpty
+          ? 'Komunitas RECLUB'
+          : _text(json, ['host_name', 'creator_name', 'organizer_name']),
+      hostUserId: _nullableText(json, ['host_user_id']),
+      communityId: _nullableText(json, ['community_id']),
       eventType: eventType == 'community'
           ? ActivityEventType.community
           : ActivityEventType.public,
@@ -96,6 +99,11 @@ class ActivityRemoteMapper {
     return '';
   }
 
+  static String? _nullableText(Map<String, dynamic> json, List<String> keys) {
+    final value = _text(json, keys);
+    return value.isEmpty ? null : value;
+  }
+
   static int _number(Map<String, dynamic> json, List<String> keys) {
     for (final key in keys) {
       final value = json[key];
@@ -104,6 +112,21 @@ class ActivityRemoteMapper {
       if (parsed != null) return parsed;
     }
     return 0;
+  }
+
+  static int? _optionalNumber(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = json[key];
+      if (value is num) return value.toInt();
+      final parsed = int.tryParse(value?.toString() ?? '');
+      if (parsed != null) return parsed;
+    }
+    return null;
+  }
+
+  static DateTime? _atHour(DateTime? date, int? hour) {
+    if (date == null || hour == null) return null;
+    return DateTime(date.year, date.month, date.day, hour);
   }
 
   static double? _decimal(Map<String, dynamic> json, List<String> keys) {
@@ -158,8 +181,4 @@ class ActivityRemoteMapper {
       _ => 'assets/images/home_hero.jpg',
     };
   }
-}
-
-extension on String {
-  String ifEmpty(String fallback) => isEmpty ? fallback : this;
 }

@@ -12,12 +12,18 @@ Halaman siap dipanggil dari navigasi aplikasi tanpa mengubah `main.dart`:
 
 ```dart
 import 'package:reclub/features/alex_registration/registration_page.dart';
+import 'package:reclub/features/defrigo_manage_event/models/managed_event.dart';
 
 Navigator.of(context).push(
   MaterialPageRoute<void>(
-    builder: (_) => const RegistrationPage(),
+    builder: (_) => RegistrationPage(
+      event: event,
+      hostName: 'Nama penyelenggara',
+    ),
   ),
 );
 ```
 
-Data kegiatan demo dapat disesuaikan melalui `activityName`, `hostName`, dan `fee`. Isi `fee` dengan `0` untuk kegiatan gratis atau nominal rupiah untuk kegiatan berbayar. Data jadwal dan lokasi saat ini berupa dummy di `registration_page.dart`.
+`event` memakai objek `ManagedEvent` dari kegiatan yang dipilih. Nama, kategori, deskripsi, tanggal, jam mulai-selesai, lokasi, biaya, dan tipe kegiatan dibaca dari objek tersebut. Tipe `public` diperlakukan sebagai fun match, sementara tipe `community` dibatasi untuk anggota komunitas. Status anggota diperiksa dari akun yang sedang login. Fun match berbiaya membuka halaman pembayaran demo; setelah simulasi selesai, peserta dapat mengonfirmasi pendaftaran. Halaman pembayaran belum memproses transaksi nyata.
+
+Saat konfirmasi, nama peserta, kegiatan, kategori, posisi, dan status host disimpan ke tabel Supabase `activity_participants`. Schema yang tersedia belum memiliki kolom email, telepon, jadwal terpilih, lokasi, biaya, atau status pembayaran; data tersebut belum tersimpan ke database.
