@@ -13,12 +13,12 @@ class ManageCommunityPage extends StatefulWidget {
 }
 
 class _ManageCommunityPageState extends State<ManageCommunityPage> {
-  final _service = CommunityService.instance;
+  final CommunityService _service = CommunityService.instance;
 
   List<ManagedCommunity> _communities = [];
   List<ManagedCommunity> _myCommunities = [];
+
   bool _isLoading = true;
-  bool _isSubmitting = false;
 
   String? get _userId => Supabase.instance.client.auth.currentUser?.id;
 
@@ -29,7 +29,20 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
   }
 
   Future<void> _loadCommunities() async {
-    setState(() => _isLoading = true);
+    if (_userId == null) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _communities = [];
+        _myCommunities = [];
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
 
     try {
       final results = await Future.wait([
@@ -44,32 +57,54 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
         _myCommunities = results[1];
       });
     } catch (error) {
+      if (!mounted) return;
       _showMessage('Gagal memuat komunitas: $error');
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
-  }
-
-  bool _isMember(String communityId) {
-    return _myCommunities.any(
-      (community) => community.id == communityId,
-    );
   }
 
   bool _isOwner(ManagedCommunity community) {
     return community.createdBy == _userId;
   }
 
+  bool _isMember(ManagedCommunity community) {
+    return _isOwner(community) ||
+        _myCommunities.any(
+          (item) => item.id == community.id,
+        );
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   Future<void> _showCreateDialog() async {
+    if (_userId == null) {
+      _showMessage('Silakan login terlebih dahulu.');
+      return;
+    }
+
     final nameController = TextEditingController();
     final descriptionController = TextEditingController();
     final locationController = TextEditingController();
 
-    String category = 'Sepak bola';
+    final formKey = GlobalKey<FormState>();
 
-    final categories = [
+    const categories = [
       'Sepak bola',
       'Futsal',
       'Basket',
@@ -80,101 +115,169 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
       'Lainnya',
     ];
 
-    await showDialog<void>(
+    String category = categories.first;
+
+    final created = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
+        bool isSubmitting = false;
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Buat Komunitas'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama komunitas',
-                        hintText: 'Contoh: Jakarta Futsal Club',
+              title: const Text(
+                'Buat Komunitas',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: nameController,
+                        maxLength: 60,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama komunitas',
+                          hintText: 'Contoh: Jakarta Futsal Club',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'Nama komunitas wajib diisi.';
+                          }
+
+                          if (value.trim().length < 3) {
+                            return 'Nama minimal 3 karakter.';
+                          }
+
+                          return null;
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: category,
-                      decoration: const InputDecoration(
-                        labelText: 'Kategori olahraga',
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: category,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Kategori olahraga',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: categories.map((item) {
+                          return DropdownMenuItem<String>(
+                            value: item,
+                            child: Text(item),
+                          );
+                        }).toList(),
+                        onChanged: isSubmitting
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    category = value;
+                                  });
+                                }
+                              },
                       ),
-                      items: categories.map((item) {
-                        return DropdownMenuItem(
-                          value: item,
-                          child: Text(item),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() => category = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: descriptionController,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Deskripsi komunitas',
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: descriptionController,
+                        maxLines: 3,
+                        maxLength: 500,
+                        decoration: const InputDecoration(
+                          labelText: 'Deskripsi komunitas',
+                          hintText: 'Jelaskan komunitas Anda',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'Deskripsi wajib diisi.';
+                          }
+
+                          return null;
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: locationController,
-                      decoration: const InputDecoration(
-                        labelText: 'Lokasi komunitas',
-                        hintText: 'Contoh: Jakarta Selatan',
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: locationController,
+                        maxLength: 100,
+                        decoration: const InputDecoration(
+                          labelText: 'Lokasi komunitas',
+                          hintText: 'Contoh: Jakarta Selatan',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'Lokasi wajib diisi.';
+                          }
+
+                          return null;
+                        },
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
+                  onPressed: isSubmitting
+                      ? null
+                      : () {
+                          Navigator.pop(dialogContext, false);
+                        },
                   child: const Text('Batal'),
                 ),
                 FilledButton(
-                  onPressed: _isSubmitting
+                  onPressed: isSubmitting
                       ? null
                       : () async {
-                          if (nameController.text.trim().isEmpty ||
-                              descriptionController.text.trim().isEmpty ||
-                              locationController.text.trim().isEmpty) {
+                          if (!formKey.currentState!.validate()) {
                             return;
                           }
 
-                          setState(() => _isSubmitting = true);
+                          setDialogState(() {
+                            isSubmitting = true;
+                          });
 
                           try {
                             await _service.createCommunity(
-                              name: nameController.text,
+                              name: nameController.text.trim(),
                               category: category,
-                              description: descriptionController.text,
-                              location: locationController.text,
+                              description:
+                                  descriptionController.text.trim(),
+                              location:
+                                  locationController.text.trim(),
                             );
 
                             if (!mounted) return;
 
-                            Navigator.pop(dialogContext);
-                            await _loadCommunities();
-                            _showMessage('Komunitas berhasil dibuat.');
+                            Navigator.pop(dialogContext, true);
                           } catch (error) {
-                            if (!mounted) return;
-                            _showMessage('Gagal membuat komunitas: $error');
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isSubmitting = false);
-                            }
+                            setDialogState(() {
+                              isSubmitting = false;
+                            });
+
+                            _showMessage(
+                              'Gagal membuat komunitas: $error',
+                            );
                           }
                         },
-                  child: const Text('Buat'),
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Buat Komunitas'),
                 ),
               ],
             );
@@ -186,136 +289,260 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
     nameController.dispose();
     descriptionController.dispose();
     locationController.dispose();
+
+    if (created == true && mounted) {
+      await _loadCommunities();
+      _showMessage('Komunitas berhasil dibuat.');
+    }
   }
 
-  Future<void> _joinCommunity(ManagedCommunity community) async {
+  Future<void> _joinCommunity(
+    ManagedCommunity community,
+  ) async {
+    if (_userId == null) {
+      _showMessage('Silakan login terlebih dahulu.');
+      return;
+    }
+
     try {
       await _service.joinCommunity(community.id);
+
+      if (!mounted) return;
+
       await _loadCommunities();
-      _showMessage('Berhasil bergabung dengan ${community.name}.');
+
+      if (!mounted) return;
+
+      _showMessage(
+        'Berhasil bergabung dengan ${community.name}.',
+      );
     } catch (error) {
       _showMessage('Gagal bergabung: $error');
     }
   }
 
-  Future<void> _leaveCommunity(ManagedCommunity community) async {
+  Future<void> _leaveCommunity(
+    ManagedCommunity community,
+  ) async {
     if (_isOwner(community)) {
-      _showMessage('Pemilik komunitas tidak dapat keluar melalui menu ini.');
+      _showMessage(
+        'Pemilik komunitas tidak dapat keluar dari komunitasnya sendiri.',
+      );
       return;
     }
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Keluar Komunitas'),
-        content: Text(
-          'Apakah kamu yakin ingin keluar dari ${community.name}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Keluar Komunitas'),
+          content: Text(
+            'Apakah Anda yakin ingin keluar dari ${community.name}?',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Keluar'),
+            ),
+          ],
+        );
+      },
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
     try {
       await _service.leaveCommunity(community.id);
+
+      if (!mounted) return;
+
       await _loadCommunities();
+
+      if (!mounted) return;
+
       _showMessage('Berhasil keluar dari komunitas.');
     } catch (error) {
       _showMessage('Gagal keluar dari komunitas: $error');
     }
   }
 
-  Future<void> _showMembers(ManagedCommunity community) async {
+  Future<void> _showMembers(
+    ManagedCommunity community,
+  ) async {
     try {
       final members = await _service.fetchMembers(community.id);
 
       if (!mounted) return;
 
-      showModalBottomSheet<void>(
+      final currentMembership = members.where(
+        (member) => member['user_id']?.toString() == _userId,
+      );
+
+      final currentRole = currentMembership.isEmpty
+          ? (_isOwner(community) ? 'owner' : '')
+          : currentMembership.first['role']?.toString() ?? '';
+
+      final canManage = currentRole == 'owner' ||
+          currentRole == 'admin';
+
+      await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        showDragHandle: true,
         builder: (sheetContext) {
           return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              height: MediaQuery.of(sheetContext).size.height * 0.65,
               child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Anggota ${community.name}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.groups_outlined,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Anggota ${community.name}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.text,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  if (members.isEmpty)
-                    const Text('Belum ada anggota komunitas.')
-                  else
-                    ...members.map((member) {
-                      final memberId =
-                          member['user_id']?.toString() ?? '';
-                      final role =
-                          member['role']?.toString() ?? 'member';
-                      final isCurrentUser = memberId == _userId;
-                      final canManage =
-                          _isOwner(community) && !isCurrentUser;
+                  const Divider(height: 1),
+                  Expanded(
+                    child: members.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Belum ada anggota komunitas.',
+                              style: TextStyle(
+                                color: AppColors.mutedText,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            itemCount: members.length,
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
+                            itemBuilder: (context, index) {
+                              final member = members[index];
 
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.person_outline),
-                        ),
-                        title: Text(
-                          isCurrentUser ? 'Kamu' : 'Anggota',
-                        ),
-                        subtitle: Text(role),
-                        trailing: canManage
-                            ? PopupMenuButton<String>(
-                                onSelected: (newRole) async {
-                                  try {
-                                    await _service.updateMemberRole(
-                                      communityId: community.id,
-                                      userId: memberId,
-                                      role: newRole,
-                                    );
+                              final memberId =
+                                  member['user_id']?.toString() ?? '';
 
-                                    if (!mounted) return;
+                              final role =
+                                  member['role']?.toString() ?? 'member';
 
-                                    Navigator.pop(sheetContext);
-                                    _showMessage('Role anggota diperbarui.');
-                                    await _showMembers(community);
-                                  } catch (error) {
-                                    _showMessage(
-                                      'Gagal mengubah role: $error',
-                                    );
-                                  }
-                                },
-                                itemBuilder: (context) => [
-                                  const PopupMenuItem(
-                                    value: 'admin',
-                                    child: Text('Jadikan Admin'),
+                              final isCurrentUser =
+                                  memberId == _userId;
+
+                              final canEditThisMember =
+                                  canManage &&
+                                  !isCurrentUser &&
+                                  role != 'owner' &&
+                                  (currentRole == 'owner' ||
+                                      role == 'member');
+
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      AppColors.primary.withOpacity(0.1),
+                                  child: const Icon(
+                                    Icons.person_outline,
+                                    color: AppColors.primary,
                                   ),
-                                  const PopupMenuItem(
-                                    value: 'member',
-                                    child: Text('Jadikan Member'),
+                                ),
+                                title: Text(
+                                  isCurrentUser
+                                      ? 'Anda'
+                                      : 'Anggota ${index + 1}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                ],
-                              )
-                            : null,
-                      );
-                    }),
+                                ),
+                                subtitle: Text(
+                                  _roleLabel(role),
+                                ),
+                                trailing: canEditThisMember
+                                    ? PopupMenuButton<String>(
+                                        tooltip: 'Ubah peran',
+                                        onSelected: (newRole) async {
+                                          try {
+                                            await _service.updateMemberRole(
+                                              communityId: community.id,
+                                              userId: memberId,
+                                              role: newRole,
+                                            );
+
+                                            if (!mounted) return;
+
+                                            Navigator.pop(sheetContext);
+
+                                            _showMessage(
+                                              'Peran anggota berhasil diperbarui.',
+                                            );
+
+                                            await _showMembers(community);
+                                          } catch (error) {
+                                            _showMessage(
+                                              'Gagal mengubah peran: $error',
+                                            );
+                                          }
+                                        },
+                                        itemBuilder: (context) {
+                                          return [
+                                            if (role != 'admin')
+                                              const PopupMenuItem(
+                                                value: 'admin',
+                                                child: Text(
+                                                  'Jadikan Admin',
+                                                ),
+                                              ),
+                                            if (role != 'member')
+                                              const PopupMenuItem(
+                                                value: 'member',
+                                                child: Text(
+                                                  'Jadikan Anggota',
+                                                ),
+                                              ),
+                                          ];
+                                        },
+                                      )
+                                    : Text(
+                                        _roleLabel(role),
+                                        style: const TextStyle(
+                                          color: AppColors.mutedText,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                              );
+                            },
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -327,24 +554,27 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
     }
   }
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'owner':
+        return 'Pemilik';
+      case 'admin':
+        return 'Admin';
+      default:
+        return 'Anggota';
+    }
   }
 
-  Widget _buildCommunityCard(ManagedCommunity community) {
-    final isMember = _isMember(community.id);
+  Widget _buildCommunityCard(
+    ManagedCommunity community,
+  ) {
     final isOwner = _isOwner(community);
+    final isMember = _isMember(community);
 
     return Card(
       color: AppColors.surface,
       margin: const EdgeInsets.only(bottom: 12),
+      elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -374,7 +604,15 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                   ),
                 ),
                 if (isOwner)
-                  const Chip(label: Text('Pemilik')),
+                  const Chip(
+                    label: Text('Pemilik'),
+                    visualDensity: VisualDensity.compact,
+                  )
+                else if (isMember)
+                  const Chip(
+                    label: Text('Anggota'),
+                    visualDensity: VisualDensity.compact,
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -388,9 +626,12 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
             const SizedBox(height: 6),
             Text(
               community.description,
-              style: const TextStyle(color: AppColors.text),
+              style: const TextStyle(
+                color: AppColors.text,
+                height: 1.4,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               children: [
                 const Icon(
@@ -410,6 +651,8 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
               ],
             ),
             const SizedBox(height: 12),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -422,6 +665,10 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                 if (!isMember)
                   FilledButton(
                     onPressed: () => _joinCommunity(community),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
                     child: const Text('Gabung'),
                   )
                 else if (!isOwner)
@@ -433,6 +680,98 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_userId == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 56,
+                color: AppColors.mutedText,
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Silakan login untuk mengelola komunitas.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: AppColors.primary,
+        ),
+      );
+    }
+
+    if (_communities.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _loadCommunities,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 140),
+            Icon(
+              Icons.groups_outlined,
+              size: 56,
+              color: AppColors.mutedText,
+            ),
+            SizedBox(height: 12),
+            Center(
+              child: Text(
+                'Belum ada komunitas.',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            SizedBox(height: 8),
+            Center(
+              child: Text(
+                'Buat komunitas baru atau coba lagi nanti.',
+                style: TextStyle(
+                  color: AppColors.mutedText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadCommunities,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+        children: [
+          const Text(
+            'Temukan komunitas olahraga dan bergabunglah '
+            'dengan anggota lainnya.',
+            style: TextStyle(
+              color: AppColors.mutedText,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ..._communities.map(_buildCommunityCard),
+        ],
       ),
     );
   }
@@ -458,46 +797,16 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showCreateDialog,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Buat Komunitas'),
-      ),
-      body: _isLoading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
-              onRefresh: _loadCommunities,
-              child: _communities.isEmpty ? 
-              ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 140),
-                        Icon(
-                          Icons.groups_outlined,
-                          size: 56,
-                          color: AppColors.mutedText,
-                        ),
-                        SizedBox(height: 12),
-                        Center(
-                          child: Text('Belum ada komunitas.'),
-                        ),
-                      ],
-                    ): 
-                    ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-                      children: [
-                        const Text(
-                          'Temukan komunitas olahraga dan bergabunglah '
-                          'dengan anggota lainnya.',
-                          style: TextStyle(
-                            color: AppColors.mutedText,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        ..._communities.map(_buildCommunityCard),
-                      ],
-                    ),
+      floatingActionButton: _userId == null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _showCreateDialog,
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add),
+              label: const Text('Buat Komunitas'),
             ),
+      body: _buildBody(),
     );
   }
 }
