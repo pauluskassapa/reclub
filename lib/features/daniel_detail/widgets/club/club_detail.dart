@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../models/club.dart';
+import '../detail_community_chat.dart';
 import 'header.dart';
 import 'join_botton.dart';
 import 'proflie.dart';
@@ -85,6 +86,13 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
               accentColor: club.accentColor,
             ),
             ClubProfileSection(club: club),
+            const SizedBox(height: 6),
+            DetailCommunityChatCard(
+              activityTitle: 'Klub: ${club.name}',
+              clubName: club.name,
+              currentUserRole: _isMember ? 'Anggota Klub' : 'Pengunjung',
+              isJoined: _isMember,
+            ),
           ],
         ),
       ),
