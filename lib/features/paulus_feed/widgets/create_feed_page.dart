@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/feed_service.dart';
@@ -71,12 +72,20 @@ class _CreateFeedPageState extends State<CreateFeedPage> {
   }
 
   Future<void> _pickImage() async {
-    final image = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
-    );
-    if (image != null && mounted) setState(() => _selectedImage = image);
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (image != null && mounted) setState(() => _selectedImage = image);
+    } on PlatformException {
+      if (!mounted) return;
+      setState(() => _error = 'Galeri tidak bisa dibuka. Coba lagi.');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Gambar gagal dipilih. Coba lagi.');
+    }
   }
 
   Widget _field(
