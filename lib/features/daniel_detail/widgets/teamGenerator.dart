@@ -39,6 +39,17 @@ class TeamGenerator extends StatefulWidget {
     required int playersPerTeam,
     Random? random,
   }) {
+    if (teamCount <= 0) {
+      throw ArgumentError.value(teamCount, 'teamCount', 'Must be positive.');
+    }
+    if (playersPerTeam <= 0) {
+      throw ArgumentError.value(
+        playersPerTeam,
+        'playersPerTeam',
+        'Must be positive.',
+      );
+    }
+
     final shuffled = List<String>.from(names)..shuffle(random ?? Random());
     final maxAssigned = teamCount * playersPerTeam;
     final assignedCount =
