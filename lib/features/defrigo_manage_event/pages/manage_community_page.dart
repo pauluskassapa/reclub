@@ -292,6 +292,8 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
 
     if (created == true && mounted) {
       await _loadCommunities();
+
+      if (!mounted) return;
       _showMessage('Komunitas berhasil dibuat.');
     }
   }
@@ -326,7 +328,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
   ) async {
     if (_isOwner(community)) {
       _showMessage(
-        'Pemilik komunitas tidak dapat keluar dari komunitasnya sendiri.',
+        'Pemilik tidak dapat keluar dari komunitasnya sendiri.',
       );
       return;
     }
@@ -386,17 +388,6 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
 
       if (!mounted) return;
 
-      final currentMembership = members.where(
-        (member) => member['user_id']?.toString() == _userId,
-      );
-
-      final currentRole = currentMembership.isEmpty
-          ? (_isOwner(community) ? 'owner' : '')
-          : currentMembership.first['role']?.toString() ?? '';
-
-      final canManage = currentRole == 'owner' ||
-          currentRole == 'admin';
-
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -408,7 +399,12 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(
+                      20,
+                      8,
+                      20,
+                      16,
+                    ),
                     child: Row(
                       children: [
                         const Icon(
@@ -460,17 +456,15 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                               final isCurrentUser =
                                   memberId == _userId;
 
-                              final canEditThisMember =
-                                  canManage &&
+                              final canEdit =
+                                  _isOwner(community) &&
                                   !isCurrentUser &&
-                                  role != 'owner' &&
-                                  (currentRole == 'owner' ||
-                                      role == 'member');
+                                  role != 'owner';
 
                               return ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor:
-                                      AppColors.primary.withOpacity(0.1),
+                                  backgroundColor: AppColors.primary
+                                      .withOpacity(0.1),
                                   child: const Icon(
                                     Icons.person_outline,
                                     color: AppColors.primary,
@@ -484,10 +478,8 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                subtitle: Text(
-                                  _roleLabel(role),
-                                ),
-                                trailing: canEditThisMember
+                                subtitle: Text(_roleLabel(role)),
+                                trailing: canEdit
                                     ? PopupMenuButton<String>(
                                         tooltip: 'Ubah peran',
                                         onSelected: (newRole) async {
