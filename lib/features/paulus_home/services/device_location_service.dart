@@ -6,6 +6,18 @@ class DeviceLocationService {
   const DeviceLocationService();
 
   Future<NearbyLocation> getCurrentLocation() async {
+    try {
+      return await _readCurrentLocation();
+    } on DeviceLocationException {
+      rethrow;
+    } catch (_) {
+      throw const DeviceLocationException(
+        'Lokasi gagal diambil. Periksa GPS dan izin lokasi, lalu coba lagi.',
+      );
+    }
+  }
+
+  Future<NearbyLocation> _readCurrentLocation() async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) {
       throw const DeviceLocationException(
