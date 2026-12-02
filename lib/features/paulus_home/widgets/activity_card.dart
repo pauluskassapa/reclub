@@ -18,6 +18,11 @@ class ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final remainingSlots = (activity.capacity - activity.participants).clamp(
+      0,
+      activity.capacity,
+    );
+    final isFull = activity.capacity > 0 && remainingSlots == 0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Material(
@@ -121,7 +126,7 @@ class ActivityCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '${activity.participants}/${activity.capacity} peserta · ${activity.capacity - activity.participants} slot',
+                              '${activity.participants}/${activity.capacity} peserta · $remainingSlots slot',
                               style: const TextStyle(
                                 color: AppColors.mutedText,
                                 fontSize: 11,
@@ -144,8 +149,10 @@ class ActivityCard extends StatelessWidget {
                         SizedBox(
                           height: 32,
                           child: OutlinedButton(
-                            onPressed: onJoin,
-                            child: const Text('Ikut kegiatan'),
+                            onPressed: isFull ? null : onJoin,
+                            child: Text(
+                              isFull ? 'Kegiatan penuh' : 'Ikut kegiatan',
+                            ),
                           ),
                         ),
                       ],
