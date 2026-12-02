@@ -37,12 +37,10 @@ void main() {
     expect(find.text('Suka main badminton'), findsOneWidget);
   });
 
-  testWidgets('Home menu opens the Joan profile page', (tester) async {
+  testWidgets('Home profile navigation opens the profile page', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomePage()));
 
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Profil saya'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
 
     expect(find.byType(JoanProfilePage), findsOneWidget);

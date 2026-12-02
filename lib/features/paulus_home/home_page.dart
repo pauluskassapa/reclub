@@ -249,64 +249,13 @@ class _HomePageState extends State<HomePage> {
       );
       return;
     }
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.home_outlined),
-              title: const Text('Home'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _onDestinationSelected(0);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.campaign_outlined),
-              title: const Text('Feed komunitas'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _onDestinationSelected(1);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.person_outline_rounded),
-              title: const Text('Profil saya'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => JoanProfilePage(
-                      initialName: widget.userName,
-                      initialBio: widget.userBio,
-                      isGuest: widget.isGuest,
-                      authActions: widget.isGuest
-                          ? null
-                          : const SupabaseAccountAuth(),
-                    ),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_calendar_outlined),
-              title: const Text('Buat / kelola kegiatan'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _openManageEvents();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.search),
-              title: const Text('Cari kegiatan'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showHomeSearch();
-              },
-            ),
-          ],
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JoanProfilePage(
+          initialName: widget.userName,
+          initialBio: widget.userBio,
+          isGuest: widget.isGuest,
+          authActions: widget.isGuest ? null : const SupabaseAccountAuth(),
         ),
       ),
     );
