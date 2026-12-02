@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../daniel_detail/services/supabase_community_service.dart';
+import '../data/nearby_locations.dart';
 import '../models/activity.dart';
 
 class ManagedEventService {
@@ -59,6 +60,7 @@ class ActivityRemoteMapper {
         _atHour(eventDate, endHour);
     final eventType = _text(json, ['event_type', 'type']).toLowerCase();
 
+    final fallbackLocation = _locationCoordinates(location);
     return Activity(
       id: _text(json, ['id']).isEmpty ? null : _text(json, ['id']),
       title: title,
@@ -87,8 +89,11 @@ class ActivityRemoteMapper {
       fee: _number(json, ['fee', 'price', 'registration_fee']),
       startsAt: startsAt,
       endsAt: endsAt,
-      latitude: _decimal(json, ['latitude', 'lat']),
-      longitude: _decimal(json, ['longitude', 'lng', 'long']),
+      latitude:
+          _decimal(json, ['latitude', 'lat']) ?? fallbackLocation?.latitude,
+      longitude:
+          _decimal(json, ['longitude', 'lng', 'long']) ??
+          fallbackLocation?.longitude,
     );
   }
 
@@ -189,5 +194,18 @@ class ActivityRemoteMapper {
       return imagePath;
     }
     return '${SupabaseCommunityService.supabaseUrl}/storage/v1/object/public/event-images/${Uri.encodeFull(imagePath)}';
+  }
+
+  static NearbyLocation? _locationCoordinates(String location) {
+    final normalized = location.toLowerCase();
+    for (final item in nearbyLocations) {
+      if (normalized.contains(item.name.toLowerCase())) return item;
+    }
+    if (normalized.contains('senayan') ||
+        normalized.contains('gelora bung karno')) {
+      return nearbyLocations.last;
+    }
+    if (normalized.contains('jakarta')) return nearbyLocations.first;
+    return null;
   }
 }

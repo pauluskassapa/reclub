@@ -12,7 +12,6 @@ import 'data/nearby_locations.dart';
 import 'models/activity.dart';
 import 'services/device_location_service.dart';
 import 'services/managed_event_service.dart';
-import '../daniel_detail/widgets/detail_community_chat.dart';
 import '../auth/auth_service.dart';
 import '../paulus_feed/feed_page.dart';
 import 'widgets/activity_location_filter.dart';
@@ -84,7 +83,9 @@ class _HomePageState extends State<HomePage> {
       bottomNavigationBar: HomeBottomNavigation(
         onDestinationSelected: _onDestinationSelected,
         selectedIndex: _selectedTab,
-        onSearchPressed: _showHomeSearch,
+        onSearchPressed: _selectedTab == 0
+            ? _showHomeSearch
+            : _showSearchUnavailable,
       ),
       body: SafeArea(
         child: IndexedStack(
@@ -139,6 +140,7 @@ class _HomePageState extends State<HomePage> {
                       deviceLocation: _deviceLocation,
                       isLocating: _isLocating,
                       onUseDeviceLocation: _useDeviceLocation,
+                      onClearDeviceLocation: _clearDeviceLocation,
                       onLocationSelected: (location) {
                         setState(() {
                           _selectedLocation = location;
@@ -157,14 +159,7 @@ class _HomePageState extends State<HomePage> {
                       selectedLocation: _selectedLocation,
                       radiusKm: _radiusKm,
                       onClearFilters: _clearHomeFilters,
-                      additionalActivities: [
-                        ...managedEventsToActivities(
-                          _managedEvents
-                              .where((event) => !event.isCommunityEvent)
-                              .toList(),
-                        ),
-                        ..._remoteActivities,
-                      ],
+                      additionalActivities: _additionalActivities,
                       onCreateActivity: _openManageEvents,
                       onJoinActivity: _openRegistration,
                       currentUserId: widget.userId,
@@ -207,6 +202,15 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  void _showSearchUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Pencarian kegiatan tersedia di Beranda.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _onDestinationSelected(int index) {
     if (index == 0 || index == 1) {
       FocusScope.of(context).unfocus();
@@ -217,30 +221,19 @@ class _HomePageState extends State<HomePage> {
     if (index == 2) {
       showModalBottomSheet<void>(
         context: context,
-        isScrollControlled: true,
-        builder: (_) => SafeArea(
-          child: SingleChildScrollView(
+        builder: (_) => const SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(32),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: const [
-                Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text(
-                    'Diskusi komunitas',
-                    style: TextStyle(fontSize: 22),
-                  ),
-                ),
-                DetailCommunityChatCard(
-                  activityTitle: 'Fun Futsal Bareng',
-                  clubName: 'Jakarta Futsal Club',
-                  currentUserRole: 'Pengunjung',
-                  isJoined: false,
-                ),
-                DetailCommunityChatCard(
-                  activityTitle: 'Basket Sore',
-                  clubName: 'South Jakarta Hoops',
-                  currentUserRole: 'Pengunjung',
-                  isJoined: false,
+              children: [
+                Icon(Icons.forum_outlined, size: 40),
+                SizedBox(height: 12),
+                Text('Belum ada percakapan'),
+                SizedBox(height: 6),
+                Text(
+                  'Gabung kegiatan atau klub untuk mulai berdiskusi.',
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
@@ -306,6 +299,10 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  void _clearDeviceLocation() {
+    setState(() => _deviceLocation = null);
+  }
+
   Future<void> _useDeviceLocation() async {
     setState(() => _isLocating = true);
     try {
@@ -328,10 +325,11 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _showCreateClubHandoff() {
-    Navigator.of(context).push(
+  Future<void> _showCreateClubHandoff() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const ManageCommunityPage()),
     );
+    if (mounted) await _refreshHome();
   }
 
   Future<void> _openManageEvents() {
@@ -347,6 +345,23 @@ class _HomePageState extends State<HomePage> {
 
   void _onEventsChanged(List<ManagedEvent> events) {
     setState(() => _managedEvents = List.unmodifiable(events));
+  }
+
+  List<Activity> get _additionalActivities {
+    final activities = [
+      ...managedEventsToActivities(
+        _managedEvents.where((event) => !event.isCommunityEvent).toList(),
+      ),
+      ..._remoteActivities,
+    ];
+    final uniqueActivities = <String, Activity>{};
+    for (final activity in activities) {
+      final key =
+          activity.id ??
+          '${activity.title}|${activity.location}|${activity.startsAt?.toIso8601String() ?? activity.schedule}';
+      uniqueActivities.putIfAbsent(key, () => activity);
+    }
+    return uniqueActivities.values.toList(growable: false);
   }
 
   Future<void> _loadRemoteActivities() async {
@@ -369,10 +384,10 @@ class _HomePageState extends State<HomePage> {
     await Future.wait([_loadRemoteActivities(), _loadRemoteCommunities()]);
   }
 
-  void _openRegistration(Activity activity) {
+  Future<void> _openRegistration(Activity activity) async {
     final startsAt = activity.startsAt ?? DateTime.now();
     final endsAt = activity.endsAt ?? startsAt.add(const Duration(hours: 2));
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => RegistrationPage(
           event: ManagedEvent(
@@ -397,5 +412,6 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    if (mounted) await _refreshHome();
   }
 }
