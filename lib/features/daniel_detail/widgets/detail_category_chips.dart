@@ -7,15 +7,11 @@ class DetailCategoryChips extends StatelessWidget {
     super.key,
     required this.category,
     required this.timeGroup,
-    required this.skillLevel,
-    required this.courtType,
     this.categoryIcon = Icons.sports_soccer_rounded,
   });
 
   final String category;
   final String timeGroup;
-  final String skillLevel;
-  final String courtType;
   final IconData categoryIcon;
 
   @override
@@ -35,18 +31,6 @@ class DetailCategoryChips extends StatelessWidget {
             icon: Icons.calendar_today_rounded,
             label: timeGroup,
             color: AppColors.secondary,
-          ),
-          const SizedBox(width: 8),
-          _ChipItem(
-            icon: Icons.bolt_rounded,
-            label: skillLevel,
-            color: AppColors.logoBlue,
-          ),
-          const SizedBox(width: 8),
-          _ChipItem(
-            icon: Icons.stadium_outlined,
-            label: courtType,
-            color: const Color(0xFFB47800),
           ),
         ],
       ),

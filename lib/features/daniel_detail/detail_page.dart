@@ -603,8 +603,6 @@ class _DetailPageState extends State<DetailPage> {
               category: config.category,
               categoryIcon: config.sportIcon,
               timeGroup: config.timeGroup,
-              skillLevel: config.skillLevel,
-              courtType: config.courtType,
             ),
             DetailActivityInfo(
               schedule: config.schedule,
@@ -613,7 +611,6 @@ class _DetailPageState extends State<DetailPage> {
               fee: config.fee,
               feeNote: config.feeNote,
               quotaTitle: config.quotaTitle,
-              courtType: config.courtType,
               participantCount: participants.length,
               capacity: config.capacity,
               description: config.description,
