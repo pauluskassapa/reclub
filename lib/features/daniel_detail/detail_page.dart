@@ -315,7 +315,14 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  bool get _isActivityExpired {
+    final endsAt = widget.activity?.endsAt;
+    if (endsAt == null) return false;
+    return endsAt.isBefore(DateTime.now());
+  }
+
   Future<void> _toggleJoinActivity() async {
+    if (_isActivityExpired) return;
     final config = _config;
 
     if (_isJoined) {
@@ -426,6 +433,7 @@ class _DetailPageState extends State<DetailPage> {
         fee: config.fee,
         isJoined: _isJoined,
         isFull: remainingSlots <= 0,
+        isExpired: _isActivityExpired,
         joinLabel: config.joinLabel,
         joinIcon: config.sportIcon,
         onPressed: _toggleJoinActivity,
