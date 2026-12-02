@@ -185,7 +185,7 @@ class _RegistrationPaymentPageState extends State<RegistrationPaymentPage> {
               label: Text(
                 _selectedMethod == null
                     ? 'Pilih metode pembayaran'
-                    : 'Simulasikan pembayaran selesai',
+                    : 'Pembayaran selesai',
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
