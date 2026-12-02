@@ -68,6 +68,34 @@ class ActivityCard extends StatelessWidget {
                         activity.category,
                         style: const TextStyle(color: AppColors.mutedText),
                       ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _InfoBadge(
+                            icon: activity.eventType == ActivityEventType.public
+                                ? Icons.public_outlined
+                                : Icons.groups_outlined,
+                            label:
+                                activity.eventType == ActivityEventType.public
+                                ? 'Publik'
+                                : 'Khusus klub',
+                          ),
+                          _InfoBadge(
+                            icon: Icons.payments_outlined,
+                            label: _feeLabel(activity.fee),
+                          ),
+                          if (activity.startsAt != null)
+                            _InfoBadge(
+                              icon: Icons.schedule_outlined,
+                              label: _timeLabel(
+                                activity.startsAt!,
+                                activity.endsAt,
+                              ),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         '${activity.location} · ${activity.schedule}',
@@ -129,4 +157,55 @@ class ActivityCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _InfoBadge extends StatelessWidget {
+  const _InfoBadge({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.primary),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _feeLabel(int fee) {
+  if (fee <= 0) return 'Gratis';
+  final digits = fee.toString();
+  final groups = <String>[];
+  for (var end = digits.length; end > 0; end -= 3) {
+    final start = end - 3 < 0 ? 0 : end - 3;
+    groups.insert(0, digits.substring(start, end));
+  }
+  return 'Rp ${groups.join('.')}';
+}
+
+String _timeLabel(DateTime startsAt, DateTime? endsAt) {
+  String format(DateTime time) =>
+      '${time.hour.toString().padLeft(2, '0')}.${time.minute.toString().padLeft(2, '0')}';
+  final end = endsAt == null ? '' : '–${format(endsAt)}';
+  return '${format(startsAt)}$end WIB';
 }
