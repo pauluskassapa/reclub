@@ -51,8 +51,11 @@ class _ManageEventPageState extends State<ManageEventPage> {
   List<ManagedCommunity> _managedCommunities = [];
 
   DateTime? _selectedDateTime;
+
   int? _startHour;
+  int? _startMinute;
   int? _endHour;
+  int? _endMinute;
 
   String _selectedCategory = 'Sepak bola';
   String _eventType = 'public';
@@ -138,15 +141,22 @@ class _ManageEventPageState extends State<ManageEventPage> {
       return;
     }
 
-    if (_startHour == null || _endHour == null) {
-      _showMessage('Silakan pilih jam mulai dan jam selesai.');
+    if (_startHour == null ||
+        _startMinute == null ||
+        _endHour == null ||
+        _endMinute == null) {
+      _showMessage(
+        'Silakan pilih jam mulai dan jam selesai.',
+      );
       return;
     }
 
-    if (_endHour! <= _startHour!) {
-      _showMessage(
-        'Jam selesai harus lebih besar dari jam mulai.',
-      );
+    final startTimeInMinutes = (_startHour! * 60) + _startMinute!;
+
+    final endTimeInMinutes = (_endHour! * 60) + _endMinute!;
+
+    if (endTimeInMinutes <= startTimeInMinutes) {
+      _showMessage('Jam selesai harus lebih besar dari jam mulai.');
       return;
     }
 
@@ -161,9 +171,7 @@ class _ManageEventPageState extends State<ManageEventPage> {
 
     if (_editingEvent != null &&
         capacity < _editingEvent!.currentParticipants) {
-      _showMessage(
-        'Kapasitas tidak boleh lebih kecil dari jumlah peserta saat ini.',
-      );
+      _showMessage('Kapasitas tidak boleh lebih kecil dari jumlah peserta saat ini.');
       return;
     }
 
@@ -185,7 +193,9 @@ class _ManageEventPageState extends State<ManageEventPage> {
           category: _selectedCategory,
           date: _selectedDateTime!,
           startHour: _startHour!,
+          startMinute: _startMinute!,
           endHour: _endHour!,
+          endMinute: _endMinute!,
           location: _locationController.text.trim(),
           capacity: capacity,
           price: price,
@@ -217,7 +227,9 @@ class _ManageEventPageState extends State<ManageEventPage> {
                 '${_selectedDateTime!.month.toString().padLeft(2, '0')}-'
                 '${_selectedDateTime!.day.toString().padLeft(2, '0')}',
             'start_hour': _startHour,
+            'start_minute': _startMinute,
             'end_hour': _endHour,
+            'end_minute': _endMinute,
             'location': _locationController.text.trim(),
             'capacity': capacity,
             'price': price,
@@ -235,7 +247,9 @@ class _ManageEventPageState extends State<ManageEventPage> {
           description: _descriptionController.text.trim(),
           dateTime: _selectedDateTime!,
           startHour: _startHour!,
+          startMinute: _startMinute!,
           endHour: _endHour!,
+          endMinute: _endMinute!,
           location: _locationController.text.trim(),
           category: _selectedCategory,
           capacity: capacity,
@@ -295,15 +309,23 @@ class _ManageEventPageState extends State<ManageEventPage> {
 
     setState(() {
       _selectedDateTime = null;
+
       _startHour = null;
+      _startMinute = null;
+
       _endHour = null;
+      _endMinute = null;
+
       _selectedCategory = 'Sepak bola';
       _eventType = 'public';
       _selectedCommunityId = null;
+
       _selectedImage = null;
       _existingImagePath = null;
+
       _latitude = null;
       _longitude = null;
+
       _editingEvent = null;
     });
   }
@@ -317,14 +339,22 @@ class _ManageEventPageState extends State<ManageEventPage> {
 
     setState(() {
       _selectedDateTime = event.dateTime;
+
       _startHour = event.startHour;
+      _startMinute = event.startMinute;
+
       _endHour = event.endHour;
+      _endMinute = event.endMinute;
+
       _selectedCategory = event.category;
       _eventType = event.eventType;
       _selectedCommunityId = event.communityId;
+
       _existingImagePath = event.imagePath;
+
       _latitude = event.latitude;
       _longitude = event.longitude;
+
       _selectedImage = null;
       _editingEvent = event;
     });
@@ -394,13 +424,15 @@ class _ManageEventPageState extends State<ManageEventPage> {
     );
   }
 
-
-  Future<void> _selectEventHour({required bool isStart}) async {
+  Future<void> _selectEventHour({
+    required bool isStart,
+  }) async {
     final selectedHour = isStart ? _startHour : _endHour;
+    final selectedMinute = isStart ? _startMinute : _endMinute;
 
     final initialTime = TimeOfDay(
       hour: selectedHour ?? (isStart ? 8 : 10),
-      minute: 0,
+      minute: selectedMinute ?? 0,
     );
 
     final pickedTime = await showTimePicker(
@@ -416,22 +448,28 @@ class _ManageEventPageState extends State<ManageEventPage> {
     setState(() {
       if (isStart) {
         _startHour = pickedTime.hour;
+        _startMinute = pickedTime.minute;
       } else {
         _endHour = pickedTime.hour;
+        _endMinute = pickedTime.minute;
       }
     });
   }
 
   Widget _buildEventTimePicker() {
-    String formatHour(int? hour) {
-      if (hour == null) return 'Pilih jam';
+    String formatTime(int? hour, int? minute) {
+      if (hour == null || minute == null) {
+        return 'Pilih jam';
+      }
 
-      return '${hour.toString().padLeft(2, '0')}:00';
+      return '${hour.toString().padLeft(2, '0')}:'
+          '${minute.toString().padLeft(2, '0')}';
     }
 
     Widget buildTimeButton({
       required String title,
       required int? hour,
+      required int? minute,
       required bool isStart,
     }) {
       return Expanded(
@@ -470,7 +508,7 @@ class _ManageEventPageState extends State<ManageEventPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        formatHour(hour),
+                        formatTime(hour, minute),
                         style: TextStyle(
                           color: hour == null
                               ? AppColors.mutedText
@@ -506,12 +544,14 @@ class _ManageEventPageState extends State<ManageEventPage> {
             buildTimeButton(
               title: 'Jam Mulai',
               hour: _startHour,
+              minute: _startMinute,
               isStart: true,
             ),
             const SizedBox(width: 12),
             buildTimeButton(
               title: 'Jam Selesai',
               hour: _endHour,
+              minute: _endMinute,
               isStart: false,
             ),
           ],
@@ -558,12 +598,14 @@ class _ManageEventPageState extends State<ManageEventPage> {
                     : AppColors.text,
                 fontWeight: FontWeight.w600,
               ),
-              onSelected: _editingEvent == null ? (_) {
-                setState(() {
-                  _eventType = 'public';
-                  _selectedCommunityId = null;
-                });
-              } : null,
+              onSelected: _editingEvent == null
+                  ? (_) {
+                      setState(() {
+                        _eventType = 'public';
+                        _selectedCommunityId = null;
+                      });
+                    }
+                  : null,
             ),
             ChoiceChip(
               label: const Text('Komunitas'),
@@ -576,11 +618,13 @@ class _ManageEventPageState extends State<ManageEventPage> {
                     : AppColors.text,
                 fontWeight: FontWeight.w600,
               ),
-              onSelected: _editingEvent == null ? (_) {
-                setState(() {
-                  _eventType = 'community';
-                });
-              } : null,
+              onSelected: _editingEvent == null
+                  ? (_) {
+                      setState(() {
+                        _eventType = 'community';
+                      });
+                    }
+                  : null,
             ),
           ],
         ),
@@ -588,7 +632,7 @@ class _ManageEventPageState extends State<ManageEventPage> {
         Text(
           _eventType == 'public'
               ? 'Kegiatan dapat dibuat tanpa harus memiliki komunitas.'
-              : 'Hanya pengurus komunitas yang hanya dapat membuat kegiatan.',
+              : 'Hanya pengurus komunitas yang dapat membuat kegiatan.',
           style: const TextStyle(
             color: AppColors.mutedText,
             fontSize: 12,
@@ -658,11 +702,13 @@ class _ManageEventPageState extends State<ManageEventPage> {
               ),
             );
           }).toList(),
-          onChanged: _editingEvent == null ? (value) {
-            setState(() {
-              _selectedCommunityId = value;
-            });
-          } : null,
+          onChanged: _editingEvent == null
+              ? (value) {
+                  setState(() {
+                    _selectedCommunityId = value;
+                  });
+                }
+              : null,
           validator: (value) {
             if (_eventType == 'community' && value == null) {
               return 'Masuk komunitas terlebih dahulu.';
@@ -769,7 +815,9 @@ class _ManageEventPageState extends State<ManageEventPage> {
                             });
                           },
                           icon: const Icon(Icons.delete_outline),
-                          label: const Text('Hapus gambar sebelumnya'),
+                          label: const Text(
+                            'Hapus gambar sebelumnya',
+                          ),
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.red,
                           ),
