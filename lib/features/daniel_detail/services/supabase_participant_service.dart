@@ -19,6 +19,7 @@ class SupabaseParticipantService {
   /// Cache lokal per kegiatan agar tetap responsif saat offline
   /// atau jika tabel belum dibuat di Supabase.
   final Map<String, List<FutsalParticipant>> _localByActivity = {};
+  final Map<String, List<Map<String, dynamic>>> _localActivitiesByUser = {};
 
   bool _isCloudConnected = false;
   bool get isCloudConnected => _isCloudConnected;
@@ -27,12 +28,12 @@ class SupabaseParticipantService {
   String get _apiKey => SupabaseCommunityService.supabasePublishableKey;
 
   Map<String, String> get _headers => {
-        'apikey': _apiKey,
-        'Authorization':
-            'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken ?? _apiKey}',
-        'Content-Type': 'application/json; charset=UTF-8',
-        'Prefer': 'return=representation',
-      };
+    'apikey': _apiKey,
+    'Authorization':
+        'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken ?? _apiKey}',
+    'Content-Type': 'application/json; charset=UTF-8',
+    'Prefer': 'return=representation',
+  };
 
   /// Mengambil daftar peserta dari Supabase lalu menggabungkannya dengan
   /// peserta bawaan (seed) tanpa duplikasi nama.
@@ -109,6 +110,14 @@ class SupabaseParticipantService {
     } else {
       localList.add(participant);
     }
+    _cacheUserActivity(
+      user: user,
+      participantName: participantName,
+      activityTitle: activityTitle,
+      category: category,
+      location: activityLocation,
+      date: activityDate,
+    );
 
     try {
       final uri = Uri.parse(
@@ -118,24 +127,46 @@ class SupabaseParticipantService {
         ..._headers,
         'Prefer': 'resolution=merge-duplicates,return=representation',
       };
-      final body = jsonEncode({
+      final payload = <String, dynamic>{
         'activity_title': activityTitle,
         'category': category,
         'participant_name': participantName,
         'position': position,
         'is_host': false,
         if (user != null) 'user_id': user.id,
+      };
+      final extendedPayload = {
+        ...payload,
         'activity_location': activityLocation,
         if (activityDate != null)
           'activity_date':
               '${activityDate.year}-${activityDate.month.toString().padLeft(2, '0')}-${activityDate.day.toString().padLeft(2, '0')}',
-      });
+      };
 
-      final response = await http
-          .post(uri, headers: headers, body: body)
+      var response = await http
+          .post(uri, headers: headers, body: jsonEncode(extendedPayload))
           .timeout(const Duration(seconds: 8));
+      if (response.statusCode == 400 &&
+          _hasMissingActivityDetails(response.body)) {
+        response = await http
+            .post(uri, headers: headers, body: jsonEncode(payload))
+            .timeout(const Duration(seconds: 8));
+      }
+      if (!_isSuccess(response) && _hasMissingUserId(response.body)) {
+        final legacyPayload = <String, dynamic>{
+          'activity_title': activityTitle,
+          'category': category,
+          'participant_name': participantName,
+          'position': position,
+          'is_host': false,
+        };
+        final legacyUri = Uri.parse('$_baseUrl/rest/v1/$_tableName');
+        response = await http
+            .post(legacyUri, headers: headers, body: jsonEncode(legacyPayload))
+            .timeout(const Duration(seconds: 8));
+      }
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
+      if (_isSuccess(response)) {
         _isCloudConnected = true;
         return true;
       }
@@ -151,22 +182,48 @@ class SupabaseParticipantService {
     try {
       final user = Supabase.instance.client.auth.currentUser;
       if (user == null) return const [];
+      final localActivities = _localActivitiesByUser[user.id] ?? const [];
 
-      final uri = Uri.parse(
+      var uri = Uri.parse(
         '$_baseUrl/rest/v1/$_tableName?select=activity_title,category,activity_location,activity_date,created_at'
         '&user_id=eq.${Uri.encodeQueryComponent(user.id)}'
         '&order=activity_date.desc,created_at.desc',
       );
-      final response = await http
+      var response = await http
           .get(uri, headers: _headers)
           .timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return const [];
+      if (response.statusCode == 400 &&
+          _hasMissingActivityDetails(response.body)) {
+        uri = Uri.parse(
+          '$_baseUrl/rest/v1/$_tableName?select=activity_title,category,created_at'
+          '&user_id=eq.${Uri.encodeQueryComponent(user.id)}'
+          '&order=created_at.desc',
+        );
+        response = await http
+            .get(uri, headers: _headers)
+            .timeout(const Duration(seconds: 8));
+      }
+      if (response.statusCode == 400 && _hasMissingUserId(response.body)) {
+        return List<Map<String, dynamic>>.from(localActivities);
+      }
+      if (response.statusCode != 200) {
+        return List<Map<String, dynamic>>.from(localActivities);
+      }
 
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      if (decoded is! List) return const [];
-      return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
+      if (decoded is! List) {
+        return List<Map<String, dynamic>>.from(localActivities);
+      }
+      final cloudActivities = decoded.whereType<Map<String, dynamic>>().toList(
+        growable: false,
+      );
+      return _mergeActivities(cloudActivities, localActivities);
     } catch (_) {
-      return const [];
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return const [];
+      return List<Map<String, dynamic>>.from(
+        _localActivitiesByUser[user.id] ?? const [],
+      );
     }
   }
 
@@ -224,4 +281,53 @@ class SupabaseParticipantService {
     }
     return merged;
   }
+
+  void _cacheUserActivity({
+    required User? user,
+    required String participantName,
+    required String activityTitle,
+    required String category,
+    required String location,
+    required DateTime? date,
+  }) {
+    final ownerKey = user?.id ?? participantName.trim().toLowerCase();
+    final activities = _localActivitiesByUser.putIfAbsent(ownerKey, () => []);
+    final activity = <String, dynamic>{
+      'activity_title': activityTitle,
+      'category': category,
+      'activity_location': location,
+      'activity_date': (date ?? DateTime.now()).toIso8601String(),
+      'created_at': DateTime.now().toIso8601String(),
+    };
+    final index = activities.indexWhere(
+      (item) => item['activity_title'] == activityTitle,
+    );
+    if (index >= 0) {
+      activities[index] = activity;
+    } else {
+      activities.add(activity);
+    }
+  }
+
+  List<Map<String, dynamic>> _mergeActivities(
+    List<Map<String, dynamic>> cloudActivities,
+    List<Map<String, dynamic>> localActivities,
+  ) {
+    final activities = <String, Map<String, dynamic>>{
+      for (final activity in cloudActivities)
+        activity['activity_title']?.toString() ?? '': activity,
+    };
+    for (final activity in localActivities) {
+      activities[activity['activity_title']?.toString() ?? ''] = activity;
+    }
+    return activities.values.toList(growable: false);
+  }
+
+  bool _hasMissingActivityDetails(String body) =>
+      body.contains('activity_location') || body.contains('activity_date');
+
+  bool _hasMissingUserId(String body) => body.contains('user_id');
+
+  bool _isSuccess(http.Response response) =>
+      response.statusCode == 200 || response.statusCode == 201;
 }
