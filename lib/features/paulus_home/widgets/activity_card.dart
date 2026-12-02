@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../daniel_detail/detail_page.dart';
 import '../models/activity.dart';
-import '../pages/activity_summary_page.dart';
 
 class ActivityCard extends StatelessWidget {
   const ActivityCard({
@@ -19,10 +18,6 @@ class ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasDetail =
-        activity.title == 'Fun Futsal Bareng' ||
-        activity.title == 'Basket Sore';
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Material(
@@ -33,9 +28,7 @@ class ActivityCard extends StatelessWidget {
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => hasDetail
-                    ? DetailPage(activity: activity)
-                    : ActivitySummaryPage(activity: activity, onJoin: onJoin),
+                builder: (_) => DetailPage(activity: activity),
               ),
             );
           },
