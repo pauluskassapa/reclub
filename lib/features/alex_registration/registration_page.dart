@@ -28,7 +28,6 @@ class RegistrationPage extends StatefulWidget {
     this.hasPaid = false,
     this.fee,
     this.participantName = '',
-    this.participantEmail = '',
     this.participantPhone = '',
   });
 
@@ -40,7 +39,6 @@ class RegistrationPage extends StatefulWidget {
   final bool hasPaid;
   final int? fee;
   final String participantName;
-  final String participantEmail;
   final String participantPhone;
 
   @override
@@ -50,8 +48,7 @@ class RegistrationPage extends StatefulWidget {
 class _RegistrationPageState extends State<RegistrationPage> {
   final _formKey = GlobalKey<FormState>();
   final _registrationRepository = const RegistrationRepository();
-  late final TextEditingController _nameController;
-  late final TextEditingController _emailController;
+  late final String _participantName;
   late final TextEditingController _phoneController;
   int _selectedSchedule = 0;
   int _selectedLocation = 0;
@@ -178,8 +175,17 @@ class _RegistrationPageState extends State<RegistrationPage> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.participantName);
-    _emailController = TextEditingController(text: widget.participantEmail);
+    final user = Supabase.instance.client.auth.currentUser;
+    final accountEmail = user?.email?.trim() ?? '';
+    final metadata = user?.userMetadata;
+    _participantName = widget.participantName.trim().isNotEmpty
+        ? widget.participantName.trim()
+        : _firstNonEmpty(
+            [metadata?['username'], metadata?['full_name'], metadata?['name']],
+            fallback: accountEmail.contains('@')
+                ? accountEmail.split('@').first
+                : 'Peserta',
+          );
     _phoneController = TextEditingController(text: widget.participantPhone);
     _hasPaid = widget.hasPaid;
     _isClubMember = widget.isClubMember ?? false;
@@ -188,23 +194,24 @@ class _RegistrationPageState extends State<RegistrationPage> {
         widget.isClubMember == null &&
         widget.event?.communityId != null;
     if (_isCheckingClubMembership) unawaited(_loadClubMembership());
-    _nameController.addListener(_refreshSummary);
-    _emailController.addListener(_refreshSummary);
     _phoneController.addListener(_refreshSummary);
   }
 
   @override
   void dispose() {
-    _nameController.removeListener(_refreshSummary);
-    _emailController.removeListener(_refreshSummary);
     _phoneController.removeListener(_refreshSummary);
-    _nameController.dispose();
-    _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
   void _refreshSummary() => setState(() {});
+
+  String _firstNonEmpty(List<Object?> values, {required String fallback}) {
+    for (final value in values) {
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return fallback;
+  }
 
   Future<void> _loadClubMembership() async {
     final communityId = widget.event?.communityId;
@@ -275,8 +282,6 @@ class _RegistrationPageState extends State<RegistrationPage> {
             ),
             const SizedBox(height: 16),
             ParticipantForm(
-              nameController: _nameController,
-              emailController: _emailController,
               phoneController: _phoneController,
             ),
             const SizedBox(height: 12),
@@ -301,8 +306,6 @@ class _RegistrationPageState extends State<RegistrationPage> {
             ),
             const SizedBox(height: 12),
             RegistrationSummary(
-              name: _valueOrDash(_nameController.text),
-              email: _valueOrDash(_emailController.text),
               phone: _valueOrDash(_phoneController.text),
               schedule: _schedule,
               location: _location,
@@ -358,7 +361,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       await _registrationRepository.saveRegistration(
         activityTitle: widget.event?.name ?? widget.activityName,
         category: widget.event?.category ?? _eventType.label,
-        participantName: _nameController.text,
+        participantName: _participantName,
       );
     } on RegistrationSaveException {
       if (!mounted) return;
@@ -388,7 +391,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ),
         title: const Text('Pendaftaran berhasil'),
         content: Text(
-          '${_nameController.text.trim()}, kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
+          'Kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
         ),
         actions: [
           TextButton(
