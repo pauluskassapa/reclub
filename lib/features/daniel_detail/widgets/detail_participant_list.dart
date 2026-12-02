@@ -36,14 +36,19 @@ class DetailParticipantList extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Daftar Peserta (${participants.length}/$capacity)',
-                style: const TextStyle(
-                  color: AppColors.text,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'Daftar Peserta (${participants.length}/$capacity)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '$remaining slot kosong',
                 style: const TextStyle(
@@ -69,7 +74,9 @@ class DetailParticipantList extends StatelessWidget {
                             ? AppColors.primary
                             : AppColors.secondary.withValues(alpha: 0.2),
                         child: Text(
-                          player.name.substring(0, 1).toUpperCase(),
+                          player.name.trim().isNotEmpty
+                              ? player.name.trim().substring(0, 1).toUpperCase()
+                              : '?',
                           style: TextStyle(
                             color: player.isHost
                                 ? Colors.white
@@ -80,11 +87,17 @@ class DetailParticipantList extends StatelessWidget {
                       ),
                       title: Row(
                         children: [
-                          Text(
-                            player.name,
-                            style: const TextStyle(
-                              color: AppColors.text,
-                              fontWeight: FontWeight.w700,
+                          Flexible(
+                            child: Text(
+                              player.name.trim().isNotEmpty
+                                  ? player.name.trim()
+                                  : 'Peserta',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.text,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                           if (player.isHost) ...[

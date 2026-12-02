@@ -238,10 +238,24 @@ class SupabaseParticipantService {
       (p) => p.name.toLowerCase() == participantName.toLowerCase(),
     );
 
+    String? currentUserId;
+    try {
+      currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {
+      currentUserId = null;
+    }
+    if (currentUserId != null) {
+      _localActivitiesByUser[currentUserId]?.removeWhere(
+        (item) =>
+            (item['activity_title'] as String? ?? '').toLowerCase() ==
+            activityTitle.toLowerCase(),
+      );
+    }
+
     try {
       final encodedTitle = Uri.encodeQueryComponent(activityTitle);
       final encodedName = Uri.encodeQueryComponent(participantName);
-      final userId = Supabase.instance.client.auth.currentUser?.id;
+      final userId = currentUserId;
       final uri = Uri.parse(
         '$_baseUrl/rest/v1/$_tableName'
         '?activity_title=eq.$encodedTitle'

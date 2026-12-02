@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -25,18 +26,40 @@ class DetailPage extends StatefulWidget {
 }
 
 class _DetailPageState extends State<DetailPage> {
-  static const String _currentUserName = 'Daniel (Kamu)';
+  static final Set<String> _localBookmarkedActivityKeys = <String>{};
 
   List<FutsalParticipant>? _participantsList;
 
   bool _isFavorite = false;
   bool _isJoined = false;
   String _selectedRole = 'All-Rounder';
-  String _registeredUserName = _currentUserName;
+  late String _registeredUserName;
+
+  String get _activityBookmarkKey =>
+      (widget.activity?.id ?? _config.title).trim().toLowerCase();
+
+  String _resolveCurrentUserName() {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      final username = user?.userMetadata?['username'];
+      if (username is String && username.trim().isNotEmpty) {
+        return username.trim();
+      }
+      final email = user?.email;
+      if (email != null && email.contains('@')) {
+        return email.split('@').first;
+      }
+    } catch (_) {
+      // Supabase belum diinisialisasi (misalnya di widget test).
+    }
+    return 'Peserta';
+  }
 
   @override
   void initState() {
     super.initState();
+    _registeredUserName = _resolveCurrentUserName();
+    _isFavorite = _localBookmarkedActivityKeys.contains(_activityBookmarkKey);
     _loadParticipants();
   }
 
@@ -48,10 +71,12 @@ class _DetailPageState extends State<DetailPage> {
     );
     if (!mounted) return;
 
+    final activeUserName = _resolveCurrentUserName();
     FutsalParticipant? currentUser;
     for (final participant in loaded) {
-      if (participant.name == _registeredUserName ||
-          participant.name == _currentUserName) {
+      final nameLower = participant.name.trim().toLowerCase();
+      if (nameLower == _registeredUserName.trim().toLowerCase() ||
+          nameLower == activeUserName.trim().toLowerCase()) {
         currentUser = participant;
         break;
       }
@@ -67,12 +92,27 @@ class _DetailPageState extends State<DetailPage> {
     });
   }
 
+  String _formatFeeText(int fee) {
+    if (fee <= 0) return 'Gratis';
+    final raw = fee.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < raw.length; i++) {
+      final fromRight = raw.length - i;
+      buffer.write(raw[i]);
+      if (fromRight > 1 && fromRight % 3 == 1) {
+        buffer.write('.');
+      }
+    }
+    return 'Rp$buffer / orang';
+  }
+
   _SportDetailConfig get _config {
     final activity = widget.activity;
-    if (activity == null || activity.title == 'Fun Futsal Bareng') {
+    if (activity == null ||
+        (activity.id == null && activity.title == 'Fun Futsal Bareng')) {
       return _SportDetailConfig.futsal();
     }
-    if (activity.title == 'Basket Sore') {
+    if (activity.id == null && activity.title == 'Basket Sore') {
       return _SportDetailConfig.basket();
     }
 
@@ -80,10 +120,31 @@ class _DetailPageState extends State<DetailPage> {
       activity.category,
     );
     final preset = _presetForCategory(activity.category);
+    final hasRealData = activity.id != null;
+    final scheduleText = activity.schedule.toUpperCase().contains('WIB')
+        ? activity.schedule
+        : '${activity.schedule} WIB';
+    final clubName =
+        (activity.hostName != null && activity.hostName!.trim().isNotEmpty)
+            ? activity.hostName!.trim()
+            : 'Komunitas ${activity.category} Reclub';
+    final descriptionText =
+        (activity.description != null &&
+                activity.description!.trim().isNotEmpty)
+            ? activity.description!.trim()
+            : preset.description;
+    final feeText = hasRealData
+        ? _formatFeeText(activity.fee)
+        : (activity.fee > 0 ? _formatFeeText(activity.fee) : preset.fee);
+    final feeNoteText = hasRealData
+        ? (activity.fee <= 0
+            ? 'Kegiatan gratis tanpa biaya patungan'
+            : 'Biaya patungan kegiatan')
+        : preset.feeNote;
 
     return _SportDetailConfig(
       title: activity.title,
-      clubName: 'Komunitas ${activity.category} Reclub',
+      clubName: clubName,
       imagePath: activity.imagePath,
       category: activity.category,
       sportIcon: _iconForCategory(activity.category),
@@ -92,15 +153,15 @@ class _DetailPageState extends State<DetailPage> {
           : 'Weekday',
       skillLevel: 'Semua Level',
       courtType: preset.courtType,
-      schedule: '${activity.schedule} WIB',
+      schedule: scheduleText,
       location: activity.location,
       venueAddress: activity.location,
-      fee: preset.fee,
-      feeNote: preset.feeNote,
+      fee: feeText,
+      feeNote: feeNoteText,
       quotaTitle: 'Kuota Peserta ${activity.category}',
       joinLabel: 'Ikut ${activity.category}',
       capacity: activity.capacity > 0 ? activity.capacity : preset.capacity,
-      description: preset.description,
+      description: descriptionText,
       initialParticipants: _initialParticipantsForCategory(
         activity.category,
         roles,
@@ -297,7 +358,9 @@ class _DetailPageState extends State<DetailPage> {
       description: config.description,
       dateTime: DateTime(startsAt.year, startsAt.month, startsAt.day),
       startHour: startsAt.hour,
+      startMinute: startsAt.minute,
       endHour: endsAt.hour,
+      endMinute: endsAt.minute,
       location: config.venueAddress,
       category: config.category,
       capacity: config.capacity,
@@ -322,6 +385,30 @@ class _DetailPageState extends State<DetailPage> {
     final config = _config;
 
     if (_isJoined) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Batalkan Keikutsertaan?'),
+          content: Text(
+            'Apakah kamu yakin ingin membatalkan keikutsertaan di ${config.title}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Tidak'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+              ),
+              child: const Text('Batalkan'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
       final participantName = _registeredUserName;
       setState(() {
         _participants.removeWhere((p) => p.name == participantName);
@@ -382,7 +469,7 @@ class _DetailPageState extends State<DetailPage> {
     if (registeredName == null || !mounted) return;
 
     final resolvedName = registeredName.trim().isEmpty
-        ? _currentUserName
+        ? _resolveCurrentUserName()
         : registeredName.trim();
 
     setState(() {
@@ -450,7 +537,14 @@ class _DetailPageState extends State<DetailPage> {
   Widget build(BuildContext context) {
     final config = _config;
     final participants = _participants;
-    final bool isBasket = config.category.toLowerCase() == 'basket';
+    final categoryLower = config.category.toLowerCase();
+    final bool supportsTeamGenerator =
+        categoryLower == 'basket' ||
+        categoryLower == 'futsal' ||
+        categoryLower == 'voli' ||
+        categoryLower == 'volleyball';
+    final int defaultPlayersPerTeam =
+        (categoryLower == 'voli' || categoryLower == 'volleyball') ? 6 : 5;
     final int remainingSlots = (config.capacity - participants.length).clamp(
       0,
       config.capacity,
@@ -482,15 +576,33 @@ class _DetailPageState extends State<DetailPage> {
                 }
               },
               onFavoriteTap: () {
-                setState(() => _isFavorite = !_isFavorite);
+                setState(() {
+                  _isFavorite = !_isFavorite;
+                  if (_isFavorite) {
+                    _localBookmarkedActivityKeys.add(_activityBookmarkKey);
+                  } else {
+                    _localBookmarkedActivityKeys.remove(_activityBookmarkKey);
+                  }
+                });
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        _isFavorite
+                            ? '${config.title} disimpan ke favorit.'
+                            : '${config.title} dihapus dari favorit.',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
               },
             ),
             DetailCategoryChips(
               category: config.category,
               categoryIcon: config.sportIcon,
               timeGroup: config.timeGroup,
-              skillLevel: config.skillLevel,
-              courtType: config.courtType,
             ),
             DetailActivityInfo(
               schedule: config.schedule,
@@ -499,7 +611,6 @@ class _DetailPageState extends State<DetailPage> {
               fee: config.fee,
               feeNote: config.feeNote,
               quotaTitle: config.quotaTitle,
-              courtType: config.courtType,
               participantCount: participants.length,
               capacity: config.capacity,
               description: config.description,
@@ -507,13 +618,13 @@ class _DetailPageState extends State<DetailPage> {
               longitude: widget.activity?.longitude,
               onRouteTap: () => _openMapsRoute(config),
             ),
-            if (isBasket)
+            if (supportsTeamGenerator)
               TeamGenerator(
                 participantNames: participants
                     .map((player) => player.name)
                     .toList(),
                 defaultTeamCount: 2,
-                defaultPlayersPerTeam: 5,
+                defaultPlayersPerTeam: defaultPlayersPerTeam,
               ),
             DetailCommunityChatCard(
               activityTitle: config.title,
@@ -669,7 +780,7 @@ class _SportDetailConfig {
   }
 }
 
-class _SportCategoryPreset {
+  class _SportCategoryPreset {
   const _SportCategoryPreset({
     required this.courtType,
     required this.fee,

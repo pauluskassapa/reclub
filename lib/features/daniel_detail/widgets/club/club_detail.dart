@@ -34,6 +34,9 @@ class ClubDetailPage extends StatefulWidget {
 }
 
 class _ClubDetailPageState extends State<ClubDetailPage> {
+  static final Set<String> _localJoinedClubKeys = <String>{};
+  static final Set<String> _localBookmarkedClubKeys = <String>{};
+
   bool _isBookmarked = false;
   bool _isMember = false;
   bool _isClubManager = false;
@@ -42,10 +45,15 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
   int? _remoteMemberCount;
   List<ManagedEvent> _clubEvents = const [];
 
+  String get _clubStorageKey =>
+      (widget.club.communityId ?? widget.club.name).trim().toLowerCase();
+
   @override
   void initState() {
     super.initState();
     _resolvedCommunityId = widget.club.communityId;
+    _isMember = _localJoinedClubKeys.contains(_clubStorageKey);
+    _isBookmarked = _localBookmarkedClubKeys.contains(_clubStorageKey);
     _loadClubData();
   }
 
@@ -134,6 +142,13 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
         _clubEvents = clubOnlyEvents;
         _isLoadingClubData = false;
       });
+      if (userId != null) {
+        if (isMember) {
+          _localJoinedClubKeys.add(_clubStorageKey);
+        } else {
+          _localJoinedClubKeys.remove(_clubStorageKey);
+        }
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoadingClubData = false);
@@ -144,6 +159,38 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     final communityId = _resolvedCommunityId;
     final userId = _currentUserIdOrNull();
     final targetJoin = !_isMember;
+
+    if (!targetJoin) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Keluar dari Klub?'),
+          content: Text(
+            'Apakah kamu yakin ingin membatalkan keanggotaan di ${widget.club.name}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+              ),
+              child: const Text('Keluar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    if (targetJoin) {
+      _localJoinedClubKeys.add(_clubStorageKey);
+    } else {
+      _localJoinedClubKeys.remove(_clubStorageKey);
+    }
 
     setState(() {
       _isMember = targetJoin;
@@ -161,6 +208,11 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
           await CommunityService.instance.leaveCommunity(communityId);
         }
       } catch (_) {
+        if (targetJoin) {
+          _localJoinedClubKeys.remove(_clubStorageKey);
+        } else {
+          _localJoinedClubKeys.add(_clubStorageKey);
+        }
         if (!mounted) return;
         setState(() {
           _isMember = !targetJoin;
@@ -223,7 +275,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     }
   }
 
-  void _handleJoinClubActivity(ManagedEvent event) {
+  Future<void> _handleJoinClubActivity(ManagedEvent event) async {
     if (_isEventExpired(event)) {
       setState(() {
         _clubEvents = _clubEvents
@@ -255,7 +307,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
       return;
     }
 
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => RegistrationPage(
           event: event,
@@ -264,6 +316,9 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
         ),
       ),
     );
+    if (mounted) {
+      await _loadClubData();
+    }
   }
 
   @override
@@ -271,8 +326,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     final club = widget.club;
     final currentMembers =
         _remoteMemberCount ?? (club.memberCount + (_isMember ? 1 : 0));
-    final bool canCreateActivity =
-        _resolvedCommunityId == null || _isClubManager;
+    final bool canCreateActivity = _isClubManager;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -296,7 +350,14 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                 }
               },
               onBookmarkTap: () {
-                setState(() => _isBookmarked = !_isBookmarked);
+                setState(() {
+                  _isBookmarked = !_isBookmarked;
+                  if (_isBookmarked) {
+                    _localBookmarkedClubKeys.add(_clubStorageKey);
+                  } else {
+                    _localBookmarkedClubKeys.remove(_clubStorageKey);
+                  }
+                });
               },
             ),
             ClubStatsRow(
