@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -120,10 +121,7 @@ class SupabaseParticipantService {
     );
 
     try {
-      final uri = Uri.parse(
-        '$_baseUrl/rest/v1/$_tableName?on_conflict=activity_title,user_id',
-      );
-      final headers = {
+      final upsertHeaders = {
         ..._headers,
         'Prefer': 'resolution=merge-duplicates,return=representation',
       };
@@ -142,27 +140,78 @@ class SupabaseParticipantService {
           'activity_date':
               '${activityDate.year}-${activityDate.month.toString().padLeft(2, '0')}-${activityDate.day.toString().padLeft(2, '0')}',
       };
+      final legacyPayload = <String, dynamic>{
+        'activity_title': activityTitle,
+        'category': category,
+        'participant_name': participantName,
+        'position': position,
+        'is_host': false,
+      };
+
+      final userConflictUri = Uri.parse(
+        '$_baseUrl/rest/v1/$_tableName?on_conflict=activity_title,user_id',
+      );
+      final nameConflictUri = Uri.parse(
+        '$_baseUrl/rest/v1/$_tableName?on_conflict=activity_title,participant_name',
+      );
+      final baseUri = Uri.parse('$_baseUrl/rest/v1/$_tableName');
 
       var response = await http
-          .post(uri, headers: headers, body: jsonEncode(extendedPayload))
+          .post(
+            user != null ? userConflictUri : nameConflictUri,
+            headers: upsertHeaders,
+            body: jsonEncode(extendedPayload),
+          )
           .timeout(const Duration(seconds: 8));
+
+      // Fallback 1: tabel belum punya kolom activity_location / activity_date.
       if (response.statusCode == 400 &&
           _hasMissingActivityDetails(response.body)) {
         response = await http
-            .post(uri, headers: headers, body: jsonEncode(payload))
+            .post(
+              user != null ? userConflictUri : nameConflictUri,
+              headers: upsertHeaders,
+              body: jsonEncode(payload),
+            )
             .timeout(const Duration(seconds: 8));
       }
-      if (!_isSuccess(response) && _hasMissingUserId(response.body)) {
-        final legacyPayload = <String, dynamic>{
-          'activity_title': activityTitle,
-          'category': category,
-          'participant_name': participantName,
-          'position': position,
-          'is_host': false,
-        };
-        final legacyUri = Uri.parse('$_baseUrl/rest/v1/$_tableName');
+
+      // Fallback 2: tabel lama (belum ada user_id atau belum ada unique(activity_title, user_id)).
+      if (!_isSuccess(response) &&
+          (_hasMissingUserId(response.body) ||
+              _hasConflictConstraintError(response.body) ||
+              response.statusCode == 409)) {
         response = await http
-            .post(legacyUri, headers: headers, body: jsonEncode(legacyPayload))
+            .post(
+              nameConflictUri,
+              headers: upsertHeaders,
+              body: jsonEncode(legacyPayload),
+            )
+            .timeout(const Duration(seconds: 8));
+      }
+
+      // Fallback 3: tidak ada unique constraint yang cocok untuk on_conflict -> insert biasa.
+      if (!_isSuccess(response) && _hasConflictConstraintError(response.body)) {
+        response = await http
+            .post(baseUri, headers: _headers, body: jsonEncode(legacyPayload))
+            .timeout(const Duration(seconds: 8));
+      }
+
+      // Fallback 4: baris sudah ada (409 duplicate key) -> update posisi peserta yang sudah ada.
+      if (response.statusCode == 409) {
+        final encodedTitle = Uri.encodeQueryComponent(activityTitle);
+        final encodedName = Uri.encodeQueryComponent(participantName);
+        final patchUri = Uri.parse(
+          '$_baseUrl/rest/v1/$_tableName'
+          '?activity_title=eq.$encodedTitle'
+          '&participant_name=eq.$encodedName',
+        );
+        response = await http
+            .patch(
+              patchUri,
+              headers: _headers,
+              body: jsonEncode({'position': position}),
+            )
             .timeout(const Duration(seconds: 8));
       }
 
@@ -170,8 +219,13 @@ class SupabaseParticipantService {
         _isCloudConnected = true;
         return true;
       }
-    } catch (_) {
+      debugPrint(
+        '[SupabaseParticipantService.joinActivity] failed '
+        '(${response.statusCode}): ${response.body}',
+      );
+    } catch (error) {
       _isCloudConnected = false;
+      debugPrint('[SupabaseParticipantService.joinActivity] exception: $error');
     }
 
     return false;
@@ -256,23 +310,46 @@ class SupabaseParticipantService {
       final encodedTitle = Uri.encodeQueryComponent(activityTitle);
       final encodedName = Uri.encodeQueryComponent(participantName);
       final userId = currentUserId;
-      final uri = Uri.parse(
-        '$_baseUrl/rest/v1/$_tableName'
-        '?activity_title=eq.$encodedTitle'
-        '&participant_name=eq.$encodedName'
-        '${userId == null ? '' : '&user_id=eq.${Uri.encodeQueryComponent(userId)}'}',
-      );
 
-      final response = await http
-          .delete(uri, headers: _headers)
-          .timeout(const Duration(seconds: 8));
+      http.Response? response;
+      var deletedAny = false;
 
-      if (response.statusCode == 200 || response.statusCode == 204) {
+      if (userId != null) {
+        final byUserUri = Uri.parse(
+          '$_baseUrl/rest/v1/$_tableName'
+          '?activity_title=eq.$encodedTitle'
+          '&user_id=eq.${Uri.encodeQueryComponent(userId)}',
+        );
+        response = await http
+            .delete(byUserUri, headers: _headers)
+            .timeout(const Duration(seconds: 8));
+        deletedAny = _deletedAnyRows(response);
+      }
+
+      // Fallback untuk baris lama (user_id NULL atau kolom user_id belum ada di tabel).
+      if (!deletedAny) {
+        final byNameUri = Uri.parse(
+          '$_baseUrl/rest/v1/$_tableName'
+          '?activity_title=eq.$encodedTitle'
+          '&participant_name=eq.$encodedName',
+        );
+        response = await http
+            .delete(byNameUri, headers: _headers)
+            .timeout(const Duration(seconds: 8));
+      }
+
+      if (response != null &&
+          (response.statusCode == 200 || response.statusCode == 204)) {
         _isCloudConnected = true;
         return true;
       }
-    } catch (_) {
+      debugPrint(
+        '[SupabaseParticipantService.leaveActivity] failed '
+        '(${response?.statusCode}): ${response?.body}',
+      );
+    } catch (error) {
       _isCloudConnected = false;
+      debugPrint('[SupabaseParticipantService.leaveActivity] exception: $error');
     }
 
     return false;
@@ -341,6 +418,21 @@ class SupabaseParticipantService {
       body.contains('activity_location') || body.contains('activity_date');
 
   bool _hasMissingUserId(String body) => body.contains('user_id');
+
+  bool _hasConflictConstraintError(String body) =>
+      body.contains('42P10') ||
+      body.toLowerCase().contains('on conflict') ||
+      body.toLowerCase().contains('unique or exclusion constraint');
+
+  bool _deletedAnyRows(http.Response response) {
+    if (response.statusCode != 200) return false;
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      return decoded is List && decoded.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 
   bool _isSuccess(http.Response response) =>
       response.statusCode == 200 || response.statusCode == 201;
