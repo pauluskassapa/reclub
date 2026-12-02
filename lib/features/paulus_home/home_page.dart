@@ -136,6 +136,7 @@ class _HomePageState extends State<HomePage> {
                       selectedLocation: _selectedLocation,
                       radiusKm: _radiusKm,
                       isUsingDeviceLocation: _deviceLocation != null,
+                      deviceLocation: _deviceLocation,
                       isLocating: _isLocating,
                       onUseDeviceLocation: _useDeviceLocation,
                       onLocationSelected: (location) {
