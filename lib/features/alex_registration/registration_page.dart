@@ -30,6 +30,7 @@ class RegistrationPage extends StatefulWidget {
     this.participantName = '',
     this.participantEmail = '',
     this.participantPhone = '',
+    this.participantPosition = 'Peserta',
   });
 
   final ManagedEvent? event;
@@ -42,6 +43,7 @@ class RegistrationPage extends StatefulWidget {
   final String participantName;
   final String participantEmail;
   final String participantPhone;
+  final String participantPosition;
 
   @override
   State<RegistrationPage> createState() => _RegistrationPageState();
@@ -359,6 +361,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
         activityTitle: widget.event?.name ?? widget.activityName,
         category: widget.event?.category ?? _eventType.label,
         participantName: _nameController.text,
+        position: widget.participantPosition,
       );
     } on RegistrationSaveException {
       if (!mounted) return;
@@ -378,9 +381,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
     if (!mounted) return;
     setState(() => _isSaving = false);
+    final registeredName = _nameController.text.trim();
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         icon: const Icon(
           Icons.check_circle,
           color: AppColors.primary,
@@ -388,13 +392,15 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ),
         title: const Text('Pendaftaran berhasil'),
         content: Text(
-          '${_nameController.text.trim()}, kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
+          '$registeredName, kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
         ),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).maybePop();
+              Navigator.of(dialogContext).pop();
+              if (mounted) {
+                Navigator.of(context).maybePop(registeredName);
+              }
             },
             child: const Text('Selesai'),
           ),
