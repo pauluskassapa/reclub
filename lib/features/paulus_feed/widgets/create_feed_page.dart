@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -23,6 +21,7 @@ class _CreateFeedPageState extends State<CreateFeedPage> {
   bool _sending = false;
   String? _error;
   XFile? _selectedImage;
+  Uint8List? _selectedImageBytes;
 
   static const images = {
     'Futsal': 'assets/images/futsal.jpg',
@@ -78,7 +77,27 @@ class _CreateFeedPageState extends State<CreateFeedPage> {
         maxWidth: 1600,
         imageQuality: 85,
       );
-      if (image != null && mounted) setState(() => _selectedImage = image);
+      if (image == null) return;
+      if (!_isSupportedImage(image)) {
+        if (mounted) {
+          setState(() {
+            _error = 'Format foto harus JPG, PNG, atau WEBP.';
+          });
+        }
+        return;
+      }
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty) {
+        if (mounted) setState(() => _error = 'File foto kosong atau rusak.');
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _selectedImage = image;
+          _selectedImageBytes = bytes;
+          _error = null;
+        });
+      }
     } on PlatformException {
       if (!mounted) return;
       setState(() => _error = 'Galeri tidak bisa dibuka. Coba lagi.');
@@ -86,6 +105,26 @@ class _CreateFeedPageState extends State<CreateFeedPage> {
       if (!mounted) return;
       setState(() => _error = 'Gambar gagal dipilih. Coba lagi.');
     }
+  }
+
+  bool _isSupportedImage(XFile image) {
+    final extension = image.name.contains('.')
+        ? image.name.split('.').last.toLowerCase()
+        : '';
+    return const {'jpg', 'jpeg', 'png', 'webp'}.contains(extension) ||
+        const {
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+        }.contains(image.mimeType?.toLowerCase());
+  }
+
+  void _removeImage() {
+    setState(() {
+      _selectedImage = null;
+      _selectedImageBytes = null;
+      _error = null;
+    });
   }
 
   Widget _field(
@@ -154,22 +193,11 @@ class _CreateFeedPageState extends State<CreateFeedPage> {
                         width: double.infinity,
                         fit: BoxFit.cover,
                       )
-                    : FutureBuilder<Uint8List>(
-                        future: _selectedImage!.readAsBytes(),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) {
-                            return const SizedBox(
-                              height: 160,
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          }
-                          return Image.memory(
-                            snapshot.data!,
-                            height: 160,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          );
-                        },
+                    : Image.memory(
+                        _selectedImageBytes!,
+                        height: 160,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
                       ),
               ),
               const SizedBox(height: 8),
@@ -189,6 +217,12 @@ class _CreateFeedPageState extends State<CreateFeedPage> {
                       _selectedImage == null ? 'Pilih foto' : 'Ganti foto',
                     ),
                   ),
+                  if (_selectedImage != null)
+                    IconButton(
+                      tooltip: 'Hapus foto',
+                      onPressed: _sending ? null : _removeImage,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
                 ],
               ),
               const SizedBox(height: 16),

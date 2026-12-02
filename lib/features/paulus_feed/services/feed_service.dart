@@ -33,7 +33,8 @@ class FeedService {
     }
     final rows = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
     return rows
-        .map((row) => FeedPost.fromJson(row as Map<String, dynamic>))
+        .whereType<Map>()
+        .map((row) => FeedPost.fromJson(Map<String, dynamic>.from(row)))
         .toList(growable: false);
   }
 
