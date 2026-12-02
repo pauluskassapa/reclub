@@ -74,9 +74,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
 
   bool _isMember(ManagedCommunity community) {
     return _isOwner(community) ||
-        _myCommunities.any(
-          (item) => item.id == community.id,
-        );
+        _myCommunities.any((item) => item.id == community.id);
   }
 
   void _showMessage(String message) {
@@ -85,10 +83,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
@@ -128,9 +123,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
             return AlertDialog(
               title: const Text(
                 'Buat Komunitas',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
               content: Form(
                 key: formKey,
@@ -147,8 +140,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Nama komunitas wajib diisi.';
                           }
 
@@ -194,8 +186,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Deskripsi wajib diisi.';
                           }
 
@@ -212,8 +203,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Lokasi wajib diisi.';
                           }
 
@@ -249,10 +239,8 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                             await _service.createCommunity(
                               name: nameController.text.trim(),
                               category: category,
-                              description:
-                                  descriptionController.text.trim(),
-                              location:
-                                  locationController.text.trim(),
+                              description: descriptionController.text.trim(),
+                              location: locationController.text.trim(),
                             );
 
                             if (!mounted) return;
@@ -263,9 +251,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                               isSubmitting = false;
                             });
 
-                            _showMessage(
-                              'Gagal membuat komunitas: $error',
-                            );
+                            _showMessage('Gagal membuat komunitas: $error');
                           }
                         },
                   child: isSubmitting
@@ -298,9 +284,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
     }
   }
 
-  Future<void> _joinCommunity(
-    ManagedCommunity community,
-  ) async {
+  Future<void> _joinCommunity(ManagedCommunity community) async {
     if (_userId == null) {
       _showMessage('Silakan login terlebih dahulu.');
       return;
@@ -315,21 +299,15 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
 
       if (!mounted) return;
 
-      _showMessage(
-        'Berhasil bergabung dengan ${community.name}.',
-      );
+      _showMessage('Berhasil bergabung dengan ${community.name}.');
     } catch (error) {
       _showMessage('Gagal bergabung: $error');
     }
   }
 
-  Future<void> _leaveCommunity(
-    ManagedCommunity community,
-  ) async {
+  Future<void> _leaveCommunity(ManagedCommunity community) async {
     if (_isOwner(community)) {
-      _showMessage(
-        'Pemilik tidak dapat keluar dari komunitasnya sendiri.',
-      );
+      _showMessage('Pemilik tidak dapat keluar dari komunitasnya sendiri.');
       return;
     }
 
@@ -380,9 +358,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
     }
   }
 
-  Future<void> _showMembers(
-    ManagedCommunity community,
-  ) async {
+  Future<void> _showMembers(ManagedCommunity community) async {
     try {
       final members = await _service.fetchMembers(community.id);
 
@@ -399,12 +375,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      8,
-                      20,
-                      16,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                     child: Row(
                       children: [
                         const Icon(
@@ -431,9 +402,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                         ? const Center(
                             child: Text(
                               'Belum ada anggota komunitas.',
-                              style: TextStyle(
-                                color: AppColors.mutedText,
-                              ),
+                              style: TextStyle(color: AppColors.mutedText),
                             ),
                           )
                         : ListView.separated(
@@ -453,8 +422,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                               final role =
                                   member['role']?.toString() ?? 'member';
 
-                              final isCurrentUser =
-                                  memberId == _userId;
+                              final isCurrentUser = memberId == _userId;
 
                               final canEdit =
                                   _isOwner(community) &&
@@ -510,16 +478,12 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                                             if (role != 'admin')
                                               const PopupMenuItem(
                                                 value: 'admin',
-                                                child: Text(
-                                                  'Jadikan Admin',
-                                                ),
+                                                child: Text('Jadikan Admin'),
                                               ),
                                             if (role != 'member')
                                               const PopupMenuItem(
                                                 value: 'member',
-                                                child: Text(
-                                                  'Jadikan Anggota',
-                                                ),
+                                                child: Text('Jadikan Anggota'),
                                               ),
                                           ];
                                         },
@@ -557,9 +521,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
     }
   }
 
-  Widget _buildCommunityCard(
-    ManagedCommunity community,
-  ) {
+  Widget _buildCommunityCard(ManagedCommunity community) {
     final isOwner = _isOwner(community);
     final isMember = _isMember(community);
 
@@ -567,9 +529,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
       color: AppColors.surface,
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -579,10 +539,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
               children: [
                 const CircleAvatar(
                   backgroundColor: AppColors.background,
-                  child: Icon(
-                    Icons.groups_outlined,
-                    color: AppColors.primary,
-                  ),
+                  child: Icon(Icons.groups_outlined, color: AppColors.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -618,10 +575,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
             const SizedBox(height: 6),
             Text(
               community.description,
-              style: const TextStyle(
-                color: AppColors.text,
-                height: 1.4,
-              ),
+              style: const TextStyle(color: AppColors.text, height: 1.4),
             ),
             const SizedBox(height: 10),
             Row(
@@ -635,9 +589,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
                 Expanded(
                   child: Text(
                     community.location,
-                    style: const TextStyle(
-                      color: AppColors.mutedText,
-                    ),
+                    style: const TextStyle(color: AppColors.mutedText),
                   ),
                 ),
               ],
@@ -684,11 +636,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 56,
-                color: AppColors.mutedText,
-              ),
+              Icon(Icons.lock_outline, size: 56, color: AppColors.mutedText),
               SizedBox(height: 12),
               Text(
                 'Silakan login untuk mengelola komunitas.',
@@ -706,9 +654,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
 
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: AppColors.primary,
-        ),
+        child: CircularProgressIndicator(color: AppColors.primary),
       );
     }
 
@@ -719,11 +665,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: const [
             SizedBox(height: 140),
-            Icon(
-              Icons.groups_outlined,
-              size: 56,
-              color: AppColors.mutedText,
-            ),
+            Icon(Icons.groups_outlined, size: 56, color: AppColors.mutedText),
             SizedBox(height: 12),
             Center(
               child: Text(
@@ -738,9 +680,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
             Center(
               child: Text(
                 'Buat komunitas baru atau coba lagi nanti.',
-                style: TextStyle(
-                  color: AppColors.mutedText,
-                ),
+                style: TextStyle(color: AppColors.mutedText),
               ),
             ),
           ],
@@ -757,9 +697,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
           const Text(
             'Temukan komunitas olahraga dan bergabunglah '
             'dengan anggota lainnya.',
-            style: TextStyle(
-              color: AppColors.mutedText,
-            ),
+            style: TextStyle(color: AppColors.mutedText),
           ),
           const SizedBox(height: 16),
           ..._communities.map(_buildCommunityCard),
@@ -776,10 +714,7 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
         backgroundColor: AppColors.background,
         title: const Text(
           'Komunitas',
-          style: TextStyle(
-            color: AppColors.text,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(

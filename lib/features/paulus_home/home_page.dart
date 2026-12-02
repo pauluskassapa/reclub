@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../defrigo_manage_event/models/managed_event.dart';
+import '../defrigo_manage_event/pages/manage_community_page.dart';
 import '../defrigo_manage_event/pages/manage_event_page.dart';
 import '../alex_registration/registration_page.dart';
 import 'data/managed_event_adapter.dart';
@@ -149,7 +150,11 @@ class _HomePageState extends State<HomePage> {
                     radiusKm: _radiusKm,
                     onClearFilters: _clearHomeFilters,
                     additionalActivities: [
-                      ...managedEventsToActivities(_managedEvents),
+                      ...managedEventsToActivities(
+                        _managedEvents
+                            .where((event) => !event.isCommunityEvent)
+                            .toList(),
+                      ),
                       ..._remoteActivities,
                     ],
                     onCreateActivity: _openManageEvents,
@@ -365,29 +370,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showCreateClubHandoff() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.groups_2_outlined, size: 40),
-              SizedBox(height: 12),
-              Text(
-                'Buat klub',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Form pembuatan klub akan dibuka dari fitur klub setelah halaman tersebut ditambahkan ke proyek.',
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ManageCommunityPage()),
     );
   }
 

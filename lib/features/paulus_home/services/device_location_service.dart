@@ -38,11 +38,17 @@ class DeviceLocationService {
       );
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-      ),
-    );
+    final position =
+        await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+          ),
+        ).timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw const DeviceLocationException(
+            'Lokasi belum ditemukan. Coba nyalakan GPS atau pilih daerah secara manual.',
+          ),
+        );
     return NearbyLocation(
       name: 'Lokasi saya',
       latitude: position.latitude,
