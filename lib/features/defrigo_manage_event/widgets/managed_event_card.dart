@@ -36,8 +36,9 @@ class ManagedEventCard extends StatelessWidget {
         '${dateTime.year}';
   }
 
-  String _formatHour(int hour) {
-    return '${hour.toString().padLeft(2, '0')}:00';
+  String _formatTime(int hour, int minute) {
+    return '${hour.toString().padLeft(2, '0')}:'
+        '${minute.toString().padLeft(2, '0')}';
   }
 
   String _formatPrice(double price) {
@@ -185,8 +186,8 @@ class ManagedEventCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 _buildInfoRow(
                   Icons.access_time_outlined,
-                  '${_formatHour(event.startHour)} - '
-                      '${_formatHour(event.endHour)}',
+                  '${_formatTime(event.startHour, event.startMinute)} - '
+                  '${_formatTime(event.endHour, event.endMinute)}',
                 ),
                 const SizedBox(height: 8),
                 _buildInfoRow(
