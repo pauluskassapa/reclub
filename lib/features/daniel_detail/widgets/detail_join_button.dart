@@ -9,6 +9,7 @@ class DetailJoinButton extends StatelessWidget {
     required this.isJoined,
     required this.isFull,
     required this.onPressed,
+    this.isExpired = false,
     this.joinLabel = 'Ikut Futsal',
     this.joinIcon = Icons.sports_soccer_rounded,
   });
@@ -17,12 +18,13 @@ class DetailJoinButton extends StatelessWidget {
   final bool isJoined;
   final bool isFull;
   final VoidCallback onPressed;
+  final bool isExpired;
   final String joinLabel;
   final IconData joinIcon;
 
   @override
   Widget build(BuildContext context) {
-    final bool disabled = !isJoined && isFull;
+    final bool disabled = isExpired || (!isJoined && isFull);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -80,13 +82,17 @@ class DetailJoinButton extends StatelessWidget {
                 elevation: 0,
               ),
               icon: Icon(
-                isJoined ? Icons.close_rounded : joinIcon,
+                isExpired
+                    ? Icons.event_busy_rounded
+                    : (isJoined ? Icons.close_rounded : joinIcon),
                 size: 18,
               ),
               label: Text(
-                isJoined
-                    ? 'Batalkan Ikut'
-                    : (disabled ? 'Slot Penuh' : joinLabel),
+                isExpired
+                    ? 'Kegiatan Berakhir'
+                    : isJoined
+                        ? 'Batalkan Ikut'
+                        : (disabled ? 'Slot Penuh' : joinLabel),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,

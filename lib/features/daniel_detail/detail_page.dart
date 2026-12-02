@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../alex_registration/registration_page.dart';
@@ -310,7 +311,14 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  bool get _isActivityExpired {
+    final endsAt = widget.activity?.endsAt;
+    if (endsAt == null) return false;
+    return endsAt.isBefore(DateTime.now());
+  }
+
   Future<void> _toggleJoinActivity() async {
+    if (_isActivityExpired) return;
     final config = _config;
 
     if (_isJoined) {
@@ -404,6 +412,40 @@ class _DetailPageState extends State<DetailPage> {
       );
   }
 
+  Future<void> _openMapsRoute(_SportDetailConfig config) async {
+    final latitude = widget.activity?.latitude;
+    final longitude = widget.activity?.longitude;
+    final destination = (latitude != null && longitude != null)
+        ? '$latitude,$longitude'
+        : (config.venueAddress.trim().isNotEmpty
+              ? config.venueAddress.trim()
+              : config.location.trim());
+
+    final mapsUri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destination,
+    });
+
+    var launched = false;
+    try {
+      launched = await launchUrl(mapsUri, mode: LaunchMode.externalApplication);
+      if (!launched) {
+        launched = await launchUrl(mapsUri, mode: LaunchMode.platformDefault);
+      }
+    } catch (_) {
+      launched = false;
+    }
+
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat membuka Google Maps di perangkat ini.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = _config;
@@ -420,6 +462,7 @@ class _DetailPageState extends State<DetailPage> {
         fee: config.fee,
         isJoined: _isJoined,
         isFull: remainingSlots <= 0,
+        isExpired: _isActivityExpired,
         joinLabel: config.joinLabel,
         joinIcon: config.sportIcon,
         onPressed: _toggleJoinActivity,
@@ -462,6 +505,7 @@ class _DetailPageState extends State<DetailPage> {
               description: config.description,
               latitude: widget.activity?.latitude,
               longitude: widget.activity?.longitude,
+              onRouteTap: () => _openMapsRoute(config),
             ),
             if (isBasket)
               TeamGenerator(
