@@ -34,6 +34,9 @@ class ClubDetailPage extends StatefulWidget {
 }
 
 class _ClubDetailPageState extends State<ClubDetailPage> {
+  static final Set<String> _localJoinedClubKeys = <String>{};
+  static final Set<String> _localBookmarkedClubKeys = <String>{};
+
   bool _isBookmarked = false;
   bool _isMember = false;
   bool _isClubManager = false;
@@ -42,10 +45,15 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
   int? _remoteMemberCount;
   List<ManagedEvent> _clubEvents = const [];
 
+  String get _clubStorageKey =>
+      (widget.club.communityId ?? widget.club.name).trim().toLowerCase();
+
   @override
   void initState() {
     super.initState();
     _resolvedCommunityId = widget.club.communityId;
+    _isMember = _localJoinedClubKeys.contains(_clubStorageKey);
+    _isBookmarked = _localBookmarkedClubKeys.contains(_clubStorageKey);
     _loadClubData();
   }
 
@@ -134,6 +142,13 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
         _clubEvents = clubOnlyEvents;
         _isLoadingClubData = false;
       });
+      if (userId != null) {
+        if (isMember) {
+          _localJoinedClubKeys.add(_clubStorageKey);
+        } else {
+          _localJoinedClubKeys.remove(_clubStorageKey);
+        }
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoadingClubData = false);
@@ -171,6 +186,12 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
       if (confirmed != true || !mounted) return;
     }
 
+    if (targetJoin) {
+      _localJoinedClubKeys.add(_clubStorageKey);
+    } else {
+      _localJoinedClubKeys.remove(_clubStorageKey);
+    }
+
     setState(() {
       _isMember = targetJoin;
       if (_remoteMemberCount != null) {
@@ -187,6 +208,11 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
           await CommunityService.instance.leaveCommunity(communityId);
         }
       } catch (_) {
+        if (targetJoin) {
+          _localJoinedClubKeys.remove(_clubStorageKey);
+        } else {
+          _localJoinedClubKeys.add(_clubStorageKey);
+        }
         if (!mounted) return;
         setState(() {
           _isMember = !targetJoin;
@@ -324,7 +350,14 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                 }
               },
               onBookmarkTap: () {
-                setState(() => _isBookmarked = !_isBookmarked);
+                setState(() {
+                  _isBookmarked = !_isBookmarked;
+                  if (_isBookmarked) {
+                    _localBookmarkedClubKeys.add(_clubStorageKey);
+                  } else {
+                    _localBookmarkedClubKeys.remove(_clubStorageKey);
+                  }
+                });
               },
             ),
             ClubStatsRow(
