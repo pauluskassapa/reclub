@@ -14,6 +14,7 @@ class ActivityLocationFilter extends StatelessWidget {
     this.deviceLocation,
     required this.isLocating,
     required this.onUseDeviceLocation,
+    required this.onClearDeviceLocation,
   });
 
   final String? selectedLocation;
@@ -24,6 +25,7 @@ class ActivityLocationFilter extends StatelessWidget {
   final NearbyLocation? deviceLocation;
   final bool isLocating;
   final VoidCallback onUseDeviceLocation;
+  final VoidCallback onClearDeviceLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +109,14 @@ class ActivityLocationFilter extends StatelessWidget {
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Matikan lokasi GPS',
+                    onPressed: onClearDeviceLocation,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -147,35 +157,53 @@ class ActivityLocationFilter extends StatelessWidget {
             },
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.radar, size: 18, color: AppColors.primary),
-              const SizedBox(width: 6),
-              const Text(
-                'Radius',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${radiusKm.round()} km',
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Slider(
-            value: radiusKm,
-            min: 1,
-            max: 20,
-            divisions: 19,
-            label: '${radiusKm.round()} km',
-            activeColor: AppColors.primary,
-            onChanged: onRadiusChanged,
+          Builder(
+            builder: (context) {
+              final isLocationSelected =
+                  isUsingDeviceLocation || selectedLocation != null;
+              return Column(
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.radar,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Radius',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        isLocationSelected
+                            ? '${radiusKm.round()} km'
+                            : 'Pilih lokasi dulu',
+                        style: TextStyle(
+                          color: isLocationSelected
+                              ? AppColors.primary
+                              : AppColors.mutedText,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: radiusKm,
+                    min: 1,
+                    max: 20,
+                    divisions: 19,
+                    label: '${radiusKm.round()} km',
+                    activeColor: AppColors.primary,
+                    onChanged: isLocationSelected ? onRadiusChanged : null,
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

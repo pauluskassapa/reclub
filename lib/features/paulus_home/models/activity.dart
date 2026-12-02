@@ -21,6 +21,7 @@ class Activity {
     this.endsAt,
     this.latitude,
     this.longitude,
+    this.imageUrl,
   });
 
   final String title;
@@ -42,6 +43,7 @@ class Activity {
   final DateTime? endsAt;
   final double? latitude;
   final double? longitude;
+  final String? imageUrl;
 }
 
 enum ActivityEventType { public, community }

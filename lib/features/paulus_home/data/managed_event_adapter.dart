@@ -1,4 +1,5 @@
 import '../../defrigo_manage_event/models/managed_event.dart';
+import '../../daniel_detail/services/supabase_community_service.dart';
 import '../models/activity.dart';
 import 'nearby_locations.dart';
 
@@ -47,6 +48,7 @@ Activity _toActivity(ManagedEvent event) {
     location: event.location,
     schedule: '${weekdays[startsAt.weekday - 1]}, $startHour.00–$endHour.00',
     imagePath: _imageForCategory(event.category),
+    imageUrl: _eventImageUrl(event.imagePath),
     timeGroup: startsAt.weekday >= DateTime.saturday
         ? ActivityTimeGroup.weekend
         : ActivityTimeGroup.weekday,
@@ -64,6 +66,14 @@ Activity _toActivity(ManagedEvent event) {
     latitude: event.latitude ?? knownLocation?.latitude,
     longitude: event.longitude ?? knownLocation?.longitude,
   );
+}
+
+String? _eventImageUrl(String? imagePath) {
+  if (imagePath == null || imagePath.isEmpty) return null;
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  return '${SupabaseCommunityService.supabaseUrl}/storage/v1/object/public/event-images/${Uri.encodeFull(imagePath)}';
 }
 
 String _imageForCategory(String category) {

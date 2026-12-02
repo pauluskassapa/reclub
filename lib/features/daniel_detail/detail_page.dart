@@ -17,10 +17,7 @@ import 'widgets/detail_participant_list.dart';
 import 'widgets/teamGenerator.dart';
 
 class DetailPage extends StatefulWidget {
-  const DetailPage({
-    super.key,
-    this.activity,
-  });
+  const DetailPage({super.key, this.activity});
 
   final Activity? activity;
 
@@ -332,10 +329,8 @@ class _DetailPageState extends State<DetailPage> {
     };
   }
 
-  List<FutsalParticipant> get _participants =>
-      _participantsList ??= List<FutsalParticipant>.from(
-        _config.initialParticipants,
-      );
+  List<FutsalParticipant> get _participants => _participantsList ??=
+      List<FutsalParticipant>.from(_config.initialParticipants);
 
   int _parseFeeAmount(String feeText) {
     final activity = widget.activity;
@@ -390,11 +385,11 @@ class _DetailPageState extends State<DetailPage> {
         _isJoined = false;
       });
 
-      final deletedInCloud =
-          await SupabaseParticipantService.instance.leaveActivity(
-        activityTitle: config.title,
-        participantName: participantName,
-      );
+      final deletedInCloud = await SupabaseParticipantService.instance
+          .leaveActivity(
+            activityTitle: config.title,
+            participantName: participantName,
+          );
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
@@ -451,10 +446,7 @@ class _DetailPageState extends State<DetailPage> {
       _registeredUserName = resolvedName;
       _participants.removeWhere((p) => p.name == resolvedName);
       _participants.add(
-        FutsalParticipant(
-          name: resolvedName,
-          position: selectedPosition,
-        ),
+        FutsalParticipant(name: resolvedName, position: selectedPosition),
       );
       _selectedRole = selectedPosition;
       _isJoined = true;
@@ -463,16 +455,15 @@ class _DetailPageState extends State<DetailPage> {
     await _loadParticipants();
     if (!mounted) return;
 
-    final roleSuffix =
-        config.roles.isNotEmpty ? ' sebagai $selectedPosition' : '';
+    final roleSuffix = config.roles.isNotEmpty
+        ? ' sebagai $selectedPosition'
+        : '';
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            'Kamu terdaftar di ${config.title}$roleSuffix!',
-          ),
+          content: Text('Kamu terdaftar di ${config.title}$roleSuffix!'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -484,8 +475,8 @@ class _DetailPageState extends State<DetailPage> {
     final destination = (latitude != null && longitude != null)
         ? '$latitude,$longitude'
         : (config.venueAddress.trim().isNotEmpty
-            ? config.venueAddress.trim()
-            : config.location.trim());
+              ? config.venueAddress.trim()
+              : config.location.trim());
 
     final mapsUri = Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
@@ -494,15 +485,9 @@ class _DetailPageState extends State<DetailPage> {
 
     var launched = false;
     try {
-      launched = await launchUrl(
-        mapsUri,
-        mode: LaunchMode.externalApplication,
-      );
+      launched = await launchUrl(mapsUri, mode: LaunchMode.externalApplication);
       if (!launched) {
-        launched = await launchUrl(
-          mapsUri,
-          mode: LaunchMode.platformDefault,
-        );
+        launched = await launchUrl(mapsUri, mode: LaunchMode.platformDefault);
       }
     } catch (_) {
       launched = false;
@@ -523,8 +508,10 @@ class _DetailPageState extends State<DetailPage> {
     final config = _config;
     final participants = _participants;
     final bool isBasket = config.category.toLowerCase() == 'basket';
-    final int remainingSlots =
-        (config.capacity - participants.length).clamp(0, config.capacity);
+    final int remainingSlots = (config.capacity - participants.length).clamp(
+      0,
+      config.capacity,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -573,12 +560,15 @@ class _DetailPageState extends State<DetailPage> {
               participantCount: participants.length,
               capacity: config.capacity,
               description: config.description,
+              latitude: widget.activity?.latitude,
+              longitude: widget.activity?.longitude,
               onRouteTap: () => _openMapsRoute(config),
             ),
             if (isBasket)
               TeamGenerator(
-                participantNames:
-                    participants.map((player) => player.name).toList(),
+                participantNames: participants
+                    .map((player) => player.name)
+                    .toList(),
                 defaultTeamCount: 2,
                 defaultPlayersPerTeam: 5,
               ),
@@ -713,18 +703,9 @@ class _SportDetailConfig {
           position: 'Point Guard (PG)',
           isHost: true,
         ),
-        FutsalParticipant(
-          name: 'Defrigo Pratama',
-          position: 'Center (C)',
-        ),
-        FutsalParticipant(
-          name: 'Alex Wijaya',
-          position: 'Shooting Guard (SG)',
-        ),
-        FutsalParticipant(
-          name: 'Joan Natasya',
-          position: 'Small Forward (SF)',
-        ),
+        FutsalParticipant(name: 'Defrigo Pratama', position: 'Center (C)'),
+        FutsalParticipant(name: 'Alex Wijaya', position: 'Shooting Guard (SG)'),
+        FutsalParticipant(name: 'Joan Natasya', position: 'Small Forward (SF)'),
         FutsalParticipant(
           name: 'Brandon Jawato',
           position: 'Power Forward (PF)',
@@ -737,18 +718,9 @@ class _SportDetailConfig {
           name: 'Abraham Damar',
           position: 'Shooting Guard (SG)',
         ),
-        FutsalParticipant(
-          name: 'Vincent Kosasih',
-          position: 'Center (C)',
-        ),
-        FutsalParticipant(
-          name: 'Arki Wisnu',
-          position: 'Small Forward (SF)',
-        ),
-        FutsalParticipant(
-          name: 'Kaleb Ramot',
-          position: 'Power Forward (PF)',
-        ),
+        FutsalParticipant(name: 'Vincent Kosasih', position: 'Center (C)'),
+        FutsalParticipant(name: 'Arki Wisnu', position: 'Small Forward (SF)'),
+        FutsalParticipant(name: 'Kaleb Ramot', position: 'Power Forward (PF)'),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import 'models/feed_post.dart';
 import 'services/feed_service.dart';
+import 'services/feed_preferences_service.dart';
 import 'widgets/feed_post_card.dart';
 import 'widgets/create_feed_page.dart';
 
@@ -22,11 +23,34 @@ class _FeedPageState extends State<FeedPage> {
   bool _savedOnly = false;
   final Set<String> _likedIds = {};
   final Set<String> _savedIds = {};
+  final FeedPreferencesService _preferences = const FeedPreferencesService();
 
   @override
   void initState() {
     super.initState();
     _loadPosts();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final state = await _preferences.load();
+      if (!mounted) return;
+      setState(() {
+        _likedIds
+          ..clear()
+          ..addAll(state.likedIds);
+        _savedIds
+          ..clear()
+          ..addAll(state.savedIds);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _savePreferences() async {
+    try {
+      await _preferences.save(likedIds: _likedIds, savedIds: _savedIds);
+    } catch (_) {}
   }
 
   Future<void> _loadPosts() async {
@@ -171,12 +195,18 @@ class _FeedPageState extends State<FeedPage> {
               likes: post.likes,
               liked: _likedIds.contains(post.id),
               saved: _savedIds.contains(post.id),
-              onLike: () => setState(() {
-                if (!_likedIds.remove(post.id)) _likedIds.add(post.id);
-              }),
-              onSave: () => setState(() {
-                if (!_savedIds.remove(post.id)) _savedIds.add(post.id);
-              }),
+              onLike: () {
+                setState(() {
+                  if (!_likedIds.remove(post.id)) _likedIds.add(post.id);
+                });
+                _savePreferences();
+              },
+              onSave: () {
+                setState(() {
+                  if (!_savedIds.remove(post.id)) _savedIds.add(post.id);
+                });
+                _savePreferences();
+              },
             ),
           ),
         ],

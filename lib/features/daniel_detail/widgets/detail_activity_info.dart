@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_colors.dart';
 
@@ -16,6 +17,8 @@ class DetailActivityInfo extends StatelessWidget {
     this.quotaTitle = 'Kuota Pemain Futsal',
     this.courtType,
     this.onRouteTap,
+    this.latitude,
+    this.longitude,
   });
 
   final String schedule;
@@ -29,6 +32,27 @@ class DetailActivityInfo extends StatelessWidget {
   final String quotaTitle;
   final String? courtType;
   final VoidCallback? onRouteTap;
+  final double? latitude;
+  final double? longitude;
+
+  Future<void> _openRoute(BuildContext context) async {
+    final destination = latitude != null && longitude != null
+        ? '${latitude!.toStringAsFixed(6)},${longitude!.toStringAsFixed(6)}'
+        : venueAddress.trim().isNotEmpty
+        ? venueAddress.trim()
+        : location.trim();
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destination,
+      'travelmode': 'driving',
+    });
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google Maps tidak dapat dibuka.')),
+      );
+    }
+  }
 
   ({String primary, String? secondary}) _splitSchedule(String raw) {
     final trimmed = raw.trim();
@@ -89,8 +113,9 @@ class DetailActivityInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double progress =
-        capacity > 0 ? (participantCount / capacity).clamp(0.0, 1.0) : 0.0;
+    final double progress = capacity > 0
+        ? (participantCount / capacity).clamp(0.0, 1.0)
+        : 0.0;
     final int remainingSlots = (capacity - participantCount).clamp(0, capacity);
 
     final parsedSchedule = _splitSchedule(schedule);
@@ -296,20 +321,12 @@ class DetailActivityInfo extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 _MiniMapButton(
-                  onTap: () {
+                  onTap: () async {
                     if (onRouteTap != null) {
                       onRouteTap!();
                       return;
                     }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Membuka petunjuk arah ke ${parsedVenue.title}...',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
+                    await _openRoute(context);
                   },
                 ),
               ],
@@ -391,10 +408,7 @@ class DetailActivityInfo extends StatelessWidget {
                       child: Container(
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [
-                              AppColors.primary,
-                              AppColors.accent,
-                            ],
+                            colors: [AppColors.primary, AppColors.accent],
                           ),
                         ),
                       ),

@@ -22,16 +22,26 @@ class FeedPost {
   final int likes;
 
   factory FeedPost.fromJson(Map<String, dynamic> json) {
+    String text(String key, [String fallback = '']) =>
+        json[key]?.toString().trim().isNotEmpty == true
+        ? json[key].toString().trim()
+        : fallback;
+    int number(String key) {
+      final value = json[key];
+      if (value is num) return value.toInt();
+      return int.tryParse(value?.toString() ?? '') ?? 0;
+    }
+
     return FeedPost(
-      id: json['id'] as String,
-      club: json['club'] as String,
-      initials: json['initials'] as String,
-      category: json['category'] as String,
-      title: json['title'] as String,
-      message: json['message'] as String,
-      imagePath: json['image_path'] as String,
-      imageUrl: json['image_url'] as String?,
-      likes: (json['likes'] as num).toInt(),
+      id: text('id', 'feed-${DateTime.now().microsecondsSinceEpoch}'),
+      club: text('club', 'Komunitas RECLUB'),
+      initials: text('initials', 'RC'),
+      category: text('category', 'Olahraga'),
+      title: text('title', 'Kabar komunitas'),
+      message: text('message'),
+      imagePath: text('image_path', 'assets/images/home_hero.jpg'),
+      imageUrl: text('image_url').isEmpty ? null : text('image_url'),
+      likes: number('likes'),
     );
   }
 }
