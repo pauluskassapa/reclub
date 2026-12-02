@@ -32,7 +32,8 @@ class EventService {
         .from(_tableName)
         .select()
         .order('event_date')
-        .order('start_hour');
+        .order('start_hour')
+        .order('start_minute');
 
     return (response as List)
         .map(
@@ -67,8 +68,7 @@ class EventService {
         ? image.name.split('.').last.toLowerCase()
         : 'jpg';
 
-    final filePath =
-        '$userId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    final filePath = '$userId/${DateTime.now().millisecondsSinceEpoch}.$extension';
 
     await _client.storage.from(_bucketName).uploadBinary(
           filePath,
@@ -98,7 +98,9 @@ class EventService {
     required String category,
     required DateTime date,
     required int startHour,
+    required int startMinute,
     required int endHour,
+    required int endMinute,
     required String location,
     required int capacity,
     required double price,
@@ -110,10 +112,11 @@ class EventService {
   }) async {
     final userId = _userId;
 
-    if (endHour <= startHour) {
-      throw Exception(
-        'Jam selesai harus lebih besar dari jam mulai.',
-      );
+    final startTime = startHour * 60 + startMinute;
+    final endTime = endHour * 60 + endMinute;
+
+    if (endTime <= startTime) {
+      throw Exception('Jam selesai harus lebih besar dari jam mulai.');
     }
 
     if (capacity < 1) {
@@ -134,9 +137,11 @@ class EventService {
       'category': category,
       'event_type': eventType,
       'community_id': communityId,
-      'event_date': '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+      'event_date': '${date.year}-' '${date.month.toString().padLeft(2, '0')}-' '${date.day.toString().padLeft(2, '0')}',
       'start_hour': startHour,
+      'start_minute': startMinute,
       'end_hour': endHour,
+      'end_minute': endMinute,
       'location': location.trim(),
       'latitude': latitude,
       'longitude': longitude,

@@ -57,9 +57,13 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
     if (!mounted || sent != true) return;
+    await _loadPosts();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Postingan terkirim. Menunggu persetujuan pengelola.'),
+        content: Text(
+          'Postingan terkirim. Feed sudah diperbarui dan menunggu persetujuan pengelola.',
+        ),
       ),
     );
   }

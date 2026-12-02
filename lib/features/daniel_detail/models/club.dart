@@ -137,7 +137,7 @@ class Club {
       .join()
       .toUpperCase();
 
-  // data dummy unutk 10 club bawaan 
+  // data dummy unutk 10 club bawaan
   static const List<Club> _initialClubs = [
     Club(
       name: 'Jakarta Futsal Club',
@@ -441,10 +441,8 @@ class Club {
     'south jakarta hoops club': _initialClubs[2],
   };
 
-  static List<Club> get allClubs => List.unmodifiable([
-        ..._customClubs,
-        ..._initialClubs,
-      ]);
+  static List<Club> get allClubs =>
+      List.unmodifiable([..._customClubs, ..._initialClubs]);
 
   static void registerClub(Club newClub) {
     final key = newClub.name.trim().toLowerCase();
@@ -463,115 +461,75 @@ class Club {
   ) {
     return switch (category.toLowerCase()) {
       'sepak bola' || 'futsal' => (
-          const Color(0xFF146B4A),
-          Icons.sports_soccer_rounded,
-          'assets/images/futsal.jpg',
-          const [
-            'Bola & Rompi Tersedia',
-            'Terbuka untuk Pemula',
-            'Sparring Rutin',
-          ],
-        ),
+        const Color(0xFF146B4A),
+        Icons.sports_soccer_rounded,
+        'assets/images/futsal.jpg',
+        const [
+          'Bola & Rompi Tersedia',
+          'Terbuka untuk Pemula',
+          'Sparring Rutin',
+        ],
+      ),
       'badminton' => (
-          const Color(0xFF6847C7),
-          Icons.sports_tennis_rounded,
-          'assets/images/badminton.jpg',
-          const [
-            'Shuttlecock Disediakan',
-            'Ramah Pemula',
-            'Sesi Ganda & Mix',
-          ],
-        ),
+        const Color(0xFF6847C7),
+        Icons.sports_tennis_rounded,
+        'assets/images/badminton.jpg',
+        const ['Shuttlecock Disediakan', 'Ramah Pemula', 'Sesi Ganda & Mix'],
+      ),
       'basket' => (
-          const Color(0xFFDB6B22),
-          Icons.sports_basketball_rounded,
-          'assets/images/basket.jpg',
-          const [
-            'Pick-up Game 5v5',
-            'Bola Standar Tersedia',
-            'Semua Level',
-          ],
-        ),
+        const Color(0xFFDB6B22),
+        Icons.sports_basketball_rounded,
+        'assets/images/basket.jpg',
+        const ['Pick-up Game 5v5', 'Bola Standar Tersedia', 'Semua Level'],
+      ),
       'lari' => (
-          const Color(0xFF087F8C),
-          Icons.directions_run_rounded,
-          'assets/images/running.jpg',
-          const [
-            'Semua Pace',
-            'Pemanasan Bersama',
-            'Dokumentasi Komunitas',
-          ],
-        ),
+        const Color(0xFF087F8C),
+        Icons.directions_run_rounded,
+        'assets/images/running.jpg',
+        const ['Semua Pace', 'Pemanasan Bersama', 'Dokumentasi Komunitas'],
+      ),
       'voli' => (
-          const Color(0xFF2455A6),
-          Icons.sports_volleyball_rounded,
-          'assets/images/volleyball.jpg',
-          const [
-            'Bola Standar Tersedia',
-            'Drill & Fun Match',
-            'Komunitas Solid',
-          ],
-        ),
+        const Color(0xFF2455A6),
+        Icons.sports_volleyball_rounded,
+        'assets/images/volleyball.jpg',
+        const ['Bola Standar Tersedia', 'Drill & Fun Match', 'Komunitas Solid'],
+      ),
       'tenis' => (
-          const Color(0xFF638C27),
-          Icons.sports_tennis_rounded,
-          'assets/images/tennis.jpg',
-          const [
-            'Sesi Rally & Game',
-            'Bola Tenis Tersedia',
-            'Ramah Pemula',
-          ],
-        ),
+        const Color(0xFF638C27),
+        Icons.sports_tennis_rounded,
+        'assets/images/tennis.jpg',
+        const ['Sesi Rally & Game', 'Bola Tenis Tersedia', 'Ramah Pemula'],
+      ),
       'sepeda' => (
-          const Color(0xFFB24C19),
-          Icons.directions_bike_rounded,
-          'assets/images/cycling.jpg',
-          const [
-            'Rute Aman Bersama',
-            'Semua Jenis Sepeda',
-            'Coffee Stop',
-          ],
-        ),
+        const Color(0xFFB24C19),
+        Icons.directions_bike_rounded,
+        'assets/images/cycling.jpg',
+        const ['Rute Aman Bersama', 'Semua Jenis Sepeda', 'Coffee Stop'],
+      ),
       'renang' => (
-          const Color(0xFF087DAB),
-          Icons.pool_rounded,
-          'assets/images/swimming.jpg',
-          const [
-            'Latihan Endurance',
-            'Sharing Teknik',
-            'Semua Level',
-          ],
-        ),
+        const Color(0xFF087DAB),
+        Icons.pool_rounded,
+        'assets/images/swimming.jpg',
+        const ['Latihan Endurance', 'Sharing Teknik', 'Semua Level'],
+      ),
       'yoga' => (
-          const Color(0xFFAC3978),
-          Icons.self_improvement_rounded,
-          'assets/images/yoga.jpg',
-          const [
-            'Ramah Pemula',
-            'Sesi Relaksasi',
-            'Komunitas Positif',
-          ],
-        ),
+        const Color(0xFFAC3978),
+        Icons.self_improvement_rounded,
+        'assets/images/yoga.jpg',
+        const ['Ramah Pemula', 'Sesi Relaksasi', 'Komunitas Positif'],
+      ),
       'pingpong' => (
-          const Color(0xFF62552B),
-          Icons.sports_tennis_rounded,
-          'assets/images/pingpong.jpg',
-          const [
-            'Meja Standar',
-            'Bola Tersedia',
-            'Fun Match',
-          ],
-        ),
+        const Color(0xFF62552B),
+        Icons.sports_tennis_rounded,
+        'assets/images/pingpong.jpg',
+        const ['Meja Standar', 'Bola Tersedia', 'Fun Match'],
+      ),
       _ => (
-          const Color(0xFF43556E),
-          Icons.groups_rounded,
-          'assets/images/futsal.jpg',
-          const [
-            'Terbuka untuk Umum',
-            'Jadwal Rutin',
-            'Komunitas Ramah',
-          ],
-        ),
+        const Color(0xFF43556E),
+        Icons.groups_rounded,
+        'assets/images/futsal.jpg',
+        const ['Terbuka untuk Umum', 'Jadwal Rutin', 'Komunitas Ramah'],
+      ),
     };
   }
 

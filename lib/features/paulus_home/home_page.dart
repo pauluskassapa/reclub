@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../defrigo_manage_event/models/managed_community.dart';
 import '../defrigo_manage_event/models/managed_event.dart';
+import '../defrigo_manage_event/pages/manage_community_page.dart';
 import '../defrigo_manage_event/pages/manage_event_page.dart';
+import '../defrigo_manage_event/services/community_service.dart';
 import '../alex_registration/registration_page.dart';
 import 'data/managed_event_adapter.dart';
 import 'data/nearby_locations.dart';
@@ -57,11 +60,13 @@ class _HomePageState extends State<HomePage> {
   bool _isLocating = false;
   List<ManagedEvent> _managedEvents = const [];
   List<Activity> _remoteActivities = const [];
+  List<ManagedCommunity> _remoteCommunities = const [];
 
   @override
   void initState() {
     super.initState();
     _loadRemoteActivities();
+    _loadRemoteCommunities();
   }
 
   @override
@@ -85,89 +90,98 @@ class _HomePageState extends State<HomePage> {
         child: IndexedStack(
           index: _selectedTab,
           children: [
-            SingleChildScrollView(
-              key: const PageStorageKey('home'),
-              controller: _homeScroll,
-              child: Column(
-                children: [
-                  HomeHeader(
-                    userName: widget.userName,
-                    onNotificationsTap: _showNotifications,
-                  ),
-                  HomePromoCard(onDiscoverTap: _showHomeSearch),
-                  HomeSearchBar(
-                    key: _searchKey,
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                    onClear: () {
-                      setState(() {
-                        _searchQuery = '';
-                      });
-                    },
-                  ),
-                  SportShortcutSection(
-                    selectedCategory: _selectedCategory,
-                    onCategorySelected: (category) {
-                      setState(() => _selectedCategory = category);
-                    },
-                  ),
-                  ActivityTimeFilter(
-                    selectedTime: _selectedTime,
-                    onTimeSelected: (time) {
-                      setState(() {
-                        _selectedTime = time;
-                      });
-                    },
-                  ),
-                  ActivityLocationFilter(
-                    selectedLocation: _selectedLocation,
-                    radiusKm: _radiusKm,
-                    isUsingDeviceLocation: _deviceLocation != null,
-                    isLocating: _isLocating,
-                    onUseDeviceLocation: _useDeviceLocation,
-                    onLocationSelected: (location) {
-                      setState(() {
-                        _selectedLocation = location;
-                        _deviceLocation = null;
-                      });
-                    },
-                    onRadiusChanged: (radius) {
-                      setState(() => _radiusKm = radius);
-                    },
-                  ),
-                  FeaturedSection(
-                    key: _activitiesKey,
-                    searchQuery: _searchQuery,
-                    selectedCategory: _selectedCategory,
-                    selectedTime: _selectedTime,
-                    selectedLocation: _selectedLocation,
-                    radiusKm: _radiusKm,
-                    onClearFilters: _clearHomeFilters,
-                    additionalActivities: [
-                      ...managedEventsToActivities(_managedEvents),
-                      ..._remoteActivities,
-                    ],
-                    onCreateActivity: _openManageEvents,
-                    onJoinActivity: _openRegistration,
-                    currentUserId: widget.userId,
-                    deviceLocation: _deviceLocation,
-                  ),
-                  PopularClubsSection(
-                    onSportSelected: _showSportActivities,
-                    onCreateClub: _showCreateClubHandoff,
-                    searchQuery: _searchQuery,
-                    selectedCategory: _selectedCategory,
-                    selectedLocation: _selectedLocation,
-                    radiusKm: _radiusKm,
-                    onClearFilters: _clearHomeFilters,
-                    deviceLocation: _deviceLocation,
-                  ),
-                ],
+            RefreshIndicator(
+              onRefresh: _refreshHome,
+              child: SingleChildScrollView(
+                key: const PageStorageKey('home'),
+                controller: _homeScroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  children: [
+                    HomeHeader(
+                      userName: widget.userName,
+                      onNotificationsTap: _showNotifications,
+                    ),
+                    HomePromoCard(onDiscoverTap: _showHomeSearch),
+                    HomeSearchBar(
+                      key: _searchKey,
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value;
+                        });
+                      },
+                      onClear: () {
+                        setState(() {
+                          _searchQuery = '';
+                        });
+                      },
+                    ),
+                    SportShortcutSection(
+                      selectedCategory: _selectedCategory,
+                      onCategorySelected: (category) {
+                        setState(() => _selectedCategory = category);
+                      },
+                    ),
+                    ActivityTimeFilter(
+                      selectedTime: _selectedTime,
+                      onTimeSelected: (time) {
+                        setState(() {
+                          _selectedTime = time;
+                        });
+                      },
+                    ),
+                    ActivityLocationFilter(
+                      selectedLocation: _selectedLocation,
+                      radiusKm: _radiusKm,
+                      isUsingDeviceLocation: _deviceLocation != null,
+                      isLocating: _isLocating,
+                      onUseDeviceLocation: _useDeviceLocation,
+                      onLocationSelected: (location) {
+                        setState(() {
+                          _selectedLocation = location;
+                          _deviceLocation = null;
+                        });
+                      },
+                      onRadiusChanged: (radius) {
+                        setState(() => _radiusKm = radius);
+                      },
+                    ),
+                    FeaturedSection(
+                      key: _activitiesKey,
+                      searchQuery: _searchQuery,
+                      selectedCategory: _selectedCategory,
+                      selectedTime: _selectedTime,
+                      selectedLocation: _selectedLocation,
+                      radiusKm: _radiusKm,
+                      onClearFilters: _clearHomeFilters,
+                      additionalActivities: [
+                        ...managedEventsToActivities(
+                          _managedEvents
+                              .where((event) => !event.isCommunityEvent)
+                              .toList(),
+                        ),
+                        ..._remoteActivities,
+                      ],
+                      onCreateActivity: _openManageEvents,
+                      onJoinActivity: _openRegistration,
+                      currentUserId: widget.userId,
+                      deviceLocation: _deviceLocation,
+                    ),
+                    PopularClubsSection(
+                      onSportSelected: _showSportActivities,
+                      onCreateClub: _showCreateClubHandoff,
+                      searchQuery: _searchQuery,
+                      selectedCategory: _selectedCategory,
+                      selectedLocation: _selectedLocation,
+                      radiusKm: _radiusKm,
+                      onClearFilters: _clearHomeFilters,
+                      deviceLocation: _deviceLocation,
+                      communities: _remoteCommunities,
+                    ),
+                  ],
+                ),
               ),
             ),
             const FeedPage(),
@@ -365,29 +379,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showCreateClubHandoff() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.groups_2_outlined, size: 40),
-              SizedBox(height: 12),
-              Text(
-                'Buat klub',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Form pembuatan klub akan dibuka dari fitur klub setelah halaman tersebut ditambahkan ke proyek.',
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ManageCommunityPage()),
     );
   }
 
@@ -410,6 +403,20 @@ class _HomePageState extends State<HomePage> {
     final activities = await const ManagedEventService().fetchActivities();
     if (!mounted) return;
     setState(() => _remoteActivities = activities);
+  }
+
+  Future<void> _loadRemoteCommunities() async {
+    try {
+      final communities = await CommunityService.instance.fetchCommunities();
+      if (!mounted) return;
+      setState(() => _remoteCommunities = communities);
+    } catch (_) {
+      // Klub bawaan tetap tersedia jika data komunitas belum dapat dimuat.
+    }
+  }
+
+  Future<void> _refreshHome() async {
+    await Future.wait([_loadRemoteActivities(), _loadRemoteCommunities()]);
   }
 
   void _openRegistration(Activity activity) {

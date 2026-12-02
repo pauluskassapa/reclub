@@ -13,9 +13,7 @@ class CommunityService {
     final user = _client.auth.currentUser;
 
     if (user == null) {
-      throw Exception(
-        'Silakan login terlebih dahulu untuk mengelola komunitas.',
-      );
+      throw Exception('Silakan login terlebih dahulu.');
     }
 
     return user.id;
@@ -45,12 +43,12 @@ class CommunityService {
     final communities = <ManagedCommunity>[];
 
     for (final item in response as List) {
-      final data = item['communities'];
+      final communityData = item['communities'];
 
-      if (data != null) {
+      if (communityData != null) {
         communities.add(
           ManagedCommunity.fromMap(
-            Map<String, dynamic>.from(data),
+            Map<String, dynamic>.from(communityData),
           ),
         );
       }
@@ -68,39 +66,83 @@ class CommunityService {
     double? latitude,
     double? longitude,
   }) async {
+    final userId = _userId;
+
     final response = await _client
         .from('communities')
         .insert({
           'name': name.trim(),
-          'category': category,
+          'category': category.trim(),
           'description': description.trim(),
           'location': location.trim(),
+          'created_by': userId,
           'image_path': imagePath,
           'latitude': latitude,
           'longitude': longitude,
-          'created_by': _userId,
         })
         .select()
         .single();
 
-    return ManagedCommunity.fromMap(response);
+    // Owner otomatis dibuat oleh trigger trg_add_community_owner.
+    // Jangan melakukan insert community_members secara manual di sini.
+
+    return ManagedCommunity.fromMap(
+      Map<String, dynamic>.from(response),
+    );
   }
 
   Future<void> joinCommunity(String communityId) async {
+    final userId = _userId;
+
+    final existing = await _client
+        .from('community_members')
+        .select('id')
+        .eq('community_id', communityId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    if (existing != null) {
+      throw Exception('Anda sudah bergabung dengan komunitas ini.');
+    }
+
     await _client.from('community_members').insert({
       'community_id': communityId,
-      'user_id': _userId,
+      'user_id': userId,
       'role': 'member',
     });
   }
 
   Future<void> leaveCommunity(String communityId) async {
+    final userId = _userId;
+
+    final membership = await _client
+        .from('community_members')
+        .select('role')
+        .eq('community_id', communityId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    if (membership == null) {
+      throw Exception('Anda bukan anggota komunitas ini.');
+    }
+
+    final role = membership['role']?.toString();
+
+    if (role == 'owner') {
+      throw Exception(
+        'Pemilik tidak dapat keluar dari komunitasnya sendiri.',
+      );
+    }
+
+    if (role != 'member' && role != 'admin') {
+      throw Exception('Peran keanggotaan tidak valid.');
+    }
+
     await _client
         .from('community_members')
         .delete()
         .eq('community_id', communityId)
-        .eq('user_id', _userId)
-        .eq('role', 'member');
+        .eq('user_id', userId);
   }
 
   Future<List<Map<String, dynamic>>> fetchMembers(
@@ -110,10 +152,12 @@ class CommunityService {
         .from('community_members')
         .select()
         .eq('community_id', communityId)
-        .order('joined_at');
+        .order('joined_at', ascending: true);
 
     return (response as List)
-        .map((item) => Map<String, dynamic>.from(item))
+        .map(
+          (item) => Map<String, dynamic>.from(item),
+        )
         .toList();
   }
 
@@ -122,8 +166,39 @@ class CommunityService {
     required String userId,
     required String role,
   }) async {
+    final currentUserId = _userId;
+
     if (role != 'admin' && role != 'member') {
       throw Exception('Peran yang dipilih tidak valid.');
+    }
+
+    final currentMembership = await _client
+        .from('community_members')
+        .select('role')
+        .eq('community_id', communityId)
+        .eq('user_id', currentUserId)
+        .maybeSingle();
+
+    if (currentMembership == null ||
+        currentMembership['role'] != 'owner') {
+      throw Exception(
+        'Hanya pemilik komunitas yang dapat mengubah peran anggota.',
+      );
+    }
+
+    final targetMembership = await _client
+        .from('community_members')
+        .select('role')
+        .eq('community_id', communityId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    if (targetMembership == null) {
+      throw Exception('Anggota tidak ditemukan.');
+    }
+
+    if (targetMembership['role'] == 'owner') {
+      throw Exception('Peran pemilik tidak dapat diubah.');
     }
 
     await _client
@@ -143,12 +218,12 @@ class CommunityService {
     final communities = <ManagedCommunity>[];
 
     for (final item in response as List) {
-      final data = item['communities'];
+      final communityData = item['communities'];
 
-      if (data != null) {
+      if (communityData != null) {
         communities.add(
           ManagedCommunity.fromMap(
-            Map<String, dynamic>.from(data),
+            Map<String, dynamic>.from(communityData),
           ),
         );
       }

@@ -6,6 +6,18 @@ class DeviceLocationService {
   const DeviceLocationService();
 
   Future<NearbyLocation> getCurrentLocation() async {
+    try {
+      return await _readCurrentLocation();
+    } on DeviceLocationException {
+      rethrow;
+    } catch (_) {
+      throw const DeviceLocationException(
+        'Lokasi gagal diambil. Periksa GPS dan izin lokasi, lalu coba lagi.',
+      );
+    }
+  }
+
+  Future<NearbyLocation> _readCurrentLocation() async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) {
       throw const DeviceLocationException(
@@ -26,11 +38,26 @@ class DeviceLocationService {
       );
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-      ),
-    );
+    final lastKnownPosition = await Geolocator.getLastKnownPosition();
+    if (lastKnownPosition != null) {
+      return NearbyLocation(
+        name: 'Lokasi perangkat',
+        latitude: lastKnownPosition.latitude,
+        longitude: lastKnownPosition.longitude,
+      );
+    }
+
+    final position =
+        await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+          ),
+        ).timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw const DeviceLocationException(
+            'Lokasi belum ditemukan. Coba nyalakan GPS atau pilih daerah secara manual.',
+          ),
+        );
     return NearbyLocation(
       name: 'Lokasi saya',
       latitude: position.latitude,

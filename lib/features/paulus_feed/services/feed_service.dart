@@ -91,7 +91,12 @@ class FeedService {
   Future<String> _uploadImage(XFile image) async {
     final extension = image.name.contains('.')
         ? image.name.split('.').last.toLowerCase()
-        : 'jpg';
+        : switch (image.mimeType?.toLowerCase()) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/jpeg' => 'jpg',
+            _ => 'jpg',
+          };
     const validExtensions = {'jpg', 'jpeg', 'png', 'webp'};
     if (!validExtensions.contains(extension)) {
       throw ArgumentError('Format foto harus JPG, PNG, atau WEBP.');
