@@ -24,10 +24,15 @@ class ManageEventPage extends StatefulWidget {
     super.key,
     this.onEventsChanged,
     this.initialEvents = const [],
+    this.initialEventType,
+    this.initialCommunityId,
   });
 
   final ValueChanged<List<ManagedEvent>>? onEventsChanged;
   final List<ManagedEvent> initialEvents;
+
+  final String? initialEventType;
+  final String? initialCommunityId;
 
   @override
   State<ManageEventPage> createState() => _ManageEventPageState();
@@ -72,10 +77,33 @@ class _ManageEventPageState extends State<ManageEventPage> {
   bool _isLoading = true;
   bool _isSubmitting = false;
 
+  String get _initialEventType {
+    return widget.initialEventType == 'community' ? 'community' : 'public';
+  }
+
+  String? get _initialCommunityId {
+    if (_initialEventType != 'community') {
+      return null;
+    }
+
+    final communityId = widget.initialCommunityId;
+
+    if (communityId == null) {
+      return null;
+    }
+
+    final communityExists = _managedCommunities.any(
+      (community) => community.id == communityId,
+    );
+    return communityExists ? communityId : null;
+  }
+
   @override
   void initState() {
     super.initState();
     _events.addAll(widget.initialEvents);
+    _eventType = _initialEventType;
+    _selectedCommunityId = widget.initialCommunityId;
     _loadData();
   }
 
@@ -109,6 +137,7 @@ class _ManageEventPageState extends State<ManageEventPage> {
           ..addAll(events);
 
         _managedCommunities = communities;
+        _selectedCommunityId = _initialCommunityId;
         _isLoading = false;
       });
 
@@ -171,7 +200,9 @@ class _ManageEventPageState extends State<ManageEventPage> {
 
     if (_editingEvent != null &&
         capacity < _editingEvent!.currentParticipants) {
-      _showMessage('Kapasitas tidak boleh lebih kecil dari jumlah peserta saat ini.');
+      _showMessage(
+        'Kapasitas tidak boleh lebih kecil dari jumlah peserta saat ini.',
+      );
       return;
     }
 
@@ -317,8 +348,9 @@ class _ManageEventPageState extends State<ManageEventPage> {
       _endMinute = null;
 
       _selectedCategory = 'Sepak bola';
-      _eventType = 'public';
-      _selectedCommunityId = null;
+
+      _eventType = _initialEventType;
+      _selectedCommunityId = _initialCommunityId;
 
       _selectedImage = null;
       _existingImagePath = null;
