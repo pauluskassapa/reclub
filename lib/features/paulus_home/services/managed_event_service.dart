@@ -13,7 +13,7 @@ class ManagedEventService {
       final response = await http
           .get(
             Uri.parse(
-              '${SupabaseCommunityService.supabaseUrl}/rest/v1/events?select=*',
+              '${SupabaseCommunityService.supabaseUrl}/rest/v1/events?select=*&event_type=eq.public',
             ),
             headers: {
               'apikey': SupabaseCommunityService.supabasePublishableKey,

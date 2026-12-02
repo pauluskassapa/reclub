@@ -110,7 +110,6 @@ class _HomePageState extends State<HomePage> {
                         _searchQuery = '';
                       });
                     },
-                    
                   ),
                   SportShortcutSection(
                     selectedCategory: _selectedCategory,
@@ -151,7 +150,11 @@ class _HomePageState extends State<HomePage> {
                     radiusKm: _radiusKm,
                     onClearFilters: _clearHomeFilters,
                     additionalActivities: [
-                      ...managedEventsToActivities(_managedEvents),
+                      ...managedEventsToActivities(
+                        _managedEvents
+                            .where((event) => !event.isCommunityEvent)
+                            .toList(),
+                      ),
                       ..._remoteActivities,
                     ],
                     onCreateActivity: _openManageEvents,
