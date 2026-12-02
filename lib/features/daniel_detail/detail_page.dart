@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../alex_registration/registration_page.dart';
+import '../defrigo_manage_event/models/managed_event.dart';
 import '../paulus_home/models/activity.dart';
 import 'services/supabase_participant_service.dart';
 import 'widgets/detail_position_selector.dart';
@@ -32,6 +34,7 @@ class _DetailPageState extends State<DetailPage> {
   bool _isFavorite = false;
   bool _isJoined = false;
   String _selectedRole = 'All-Rounder';
+  String _registeredUserName = _currentUserName;
 
   @override
   void initState() {
@@ -49,7 +52,8 @@ class _DetailPageState extends State<DetailPage> {
 
     FutsalParticipant? currentUser;
     for (final participant in loaded) {
-      if (participant.name == _currentUserName) {
+      if (participant.name == _registeredUserName ||
+          participant.name == _currentUserName) {
         currentUser = participant;
         break;
       }
@@ -59,6 +63,7 @@ class _DetailPageState extends State<DetailPage> {
       _participantsList = loaded;
       _isJoined = currentUser != null;
       if (currentUser != null) {
+        _registeredUserName = currentUser.name;
         _selectedRole = currentUser.position;
       }
     });
@@ -276,19 +281,54 @@ class _DetailPageState extends State<DetailPage> {
         _config.initialParticipants,
       );
 
+  int _parseFeeAmount(String feeText) {
+    final activity = widget.activity;
+    if (activity != null && activity.fee > 0) return activity.fee;
+    if (feeText.toLowerCase().contains('gratis')) return 0;
+    final digitsOnly = feeText.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digitsOnly) ?? 0;
+  }
+
+  ManagedEvent _buildManagedEvent(_SportDetailConfig config) {
+    final activity = widget.activity;
+    final startsAt = activity?.startsAt ?? DateTime.now();
+    final endsAt = activity?.endsAt ?? startsAt.add(const Duration(hours: 2));
+    final feeAmount = _parseFeeAmount(config.fee);
+
+    return ManagedEvent(
+      id: activity?.id ?? 'detail-${config.title.hashCode}',
+      name: config.title,
+      description: config.description,
+      dateTime: DateTime(startsAt.year, startsAt.month, startsAt.day),
+      startHour: startsAt.hour,
+      endHour: endsAt.hour,
+      location: config.venueAddress,
+      category: config.category,
+      capacity: config.capacity,
+      currentParticipants: _participants.length,
+      price: feeAmount.toDouble(),
+      eventType: (activity?.eventType ?? ActivityEventType.public).name,
+      hostUserId: activity?.hostUserId ?? '',
+      communityId: activity?.communityId,
+      latitude: activity?.latitude,
+      longitude: activity?.longitude,
+    );
+  }
+
   Future<void> _toggleJoinActivity() async {
     final config = _config;
 
     if (_isJoined) {
+      final participantName = _registeredUserName;
       setState(() {
-        _participants.removeWhere((p) => p.name == _currentUserName);
+        _participants.removeWhere((p) => p.name == participantName);
         _isJoined = false;
       });
 
       final deletedInCloud =
           await SupabaseParticipantService.instance.leaveActivity(
         activityTitle: config.title,
-        participantName: _currentUserName,
+        participantName: participantName,
       );
       if (!mounted) return;
 
@@ -326,10 +366,27 @@ class _DetailPageState extends State<DetailPage> {
       selectedPosition = picked;
     }
 
+    final registeredName = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => RegistrationPage(
+          event: _buildManagedEvent(config),
+          activityName: config.title,
+          hostName: config.clubName,
+          participantPosition: selectedPosition,
+        ),
+      ),
+    );
+    if (registeredName == null || !mounted) return;
+
+    final resolvedName =
+        registeredName.trim().isEmpty ? _currentUserName : registeredName.trim();
+
     setState(() {
+      _registeredUserName = resolvedName;
+      _participants.removeWhere((p) => p.name == resolvedName);
       _participants.add(
         FutsalParticipant(
-          name: _currentUserName,
+          name: resolvedName,
           position: selectedPosition,
         ),
       );
@@ -337,24 +394,18 @@ class _DetailPageState extends State<DetailPage> {
       _isJoined = true;
     });
 
-    final savedInCloud = await SupabaseParticipantService.instance.joinActivity(
-      activityTitle: config.title,
-      category: config.category,
-      participantName: _currentUserName,
-      position: selectedPosition,
-    );
+    await _loadParticipants();
     if (!mounted) return;
 
     final roleSuffix =
         config.roles.isNotEmpty ? ' sebagai $selectedPosition' : '';
-    final syncNote = savedInCloud ? ' (tersimpan di database)' : '';
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
-            'Kamu bergabung ke ${config.title}$roleSuffix!$syncNote',
+            'Kamu terdaftar di ${config.title}$roleSuffix!',
           ),
           behavior: SnackBarBehavior.floating,
         ),

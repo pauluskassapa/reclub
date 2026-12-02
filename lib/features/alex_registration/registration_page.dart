@@ -29,6 +29,7 @@ class RegistrationPage extends StatefulWidget {
     this.fee,
     this.participantName = '',
     this.participantPhone = '',
+    this.participantPosition = 'Peserta',
   });
 
   final ManagedEvent? event;
@@ -40,6 +41,7 @@ class RegistrationPage extends StatefulWidget {
   final int? fee;
   final String participantName;
   final String participantPhone;
+  final String participantPosition;
 
   @override
   State<RegistrationPage> createState() => _RegistrationPageState();
@@ -281,9 +283,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
               location: widget.event?.location,
             ),
             const SizedBox(height: 16),
-            ParticipantForm(
-              phoneController: _phoneController,
-            ),
+            ParticipantForm(phoneController: _phoneController),
             const SizedBox(height: 12),
             ScheduleSelector(
               schedules: _availableSchedules,
@@ -362,6 +362,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
         activityTitle: widget.event?.name ?? widget.activityName,
         category: widget.event?.category ?? _eventType.label,
         participantName: _participantName,
+        position: widget.participantPosition,
       );
     } on RegistrationSaveException {
       if (!mounted) return;
@@ -383,7 +384,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     setState(() => _isSaving = false);
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         icon: const Icon(
           Icons.check_circle,
           color: AppColors.primary,
@@ -391,13 +392,15 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ),
         title: const Text('Pendaftaran berhasil'),
         content: Text(
-          'Kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
+          '$_participantName, kamu terdaftar untuk ${widget.event?.name ?? widget.activityName} pada ${_schedule.label}.',
         ),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).maybePop();
+              Navigator.of(dialogContext).pop();
+              if (mounted) {
+                Navigator.of(context).maybePop(_participantName);
+              }
             },
             child: const Text('Selesai'),
           ),
