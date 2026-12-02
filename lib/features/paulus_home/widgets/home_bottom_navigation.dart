@@ -18,7 +18,7 @@ class HomeBottomNavigation extends StatelessWidget {
     (label: 'Home', icon: Icons.home_outlined),
     (label: 'Feed', icon: Icons.campaign_outlined),
     (label: 'Inbox', icon: Icons.chat_bubble_outline_rounded),
-    (label: 'Menu', icon: Icons.keyboard_double_arrow_up_rounded),
+    (label: 'Profil', icon: Icons.person_outline_rounded),
   ];
 
   @override
