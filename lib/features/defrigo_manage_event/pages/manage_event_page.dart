@@ -710,7 +710,7 @@ class _ManageEventPageState extends State<ManageEventPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _selectedCommunityId,
+          initialValue: _selectedCommunityId,
           isExpanded: true,
           decoration: InputDecoration(
             prefixIcon: const Icon(

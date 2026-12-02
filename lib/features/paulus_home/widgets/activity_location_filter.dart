@@ -11,6 +11,7 @@ class ActivityLocationFilter extends StatelessWidget {
     required this.radiusKm,
     required this.onRadiusChanged,
     required this.isUsingDeviceLocation,
+    this.deviceLocation,
     required this.isLocating,
     required this.onUseDeviceLocation,
   });
@@ -20,6 +21,7 @@ class ActivityLocationFilter extends StatelessWidget {
   final double radiusKm;
   final ValueChanged<double> onRadiusChanged;
   final bool isUsingDeviceLocation;
+  final NearbyLocation? deviceLocation;
   final bool isLocating;
   final VoidCallback onUseDeviceLocation;
 
@@ -56,11 +58,60 @@ class ActivityLocationFilter extends StatelessWidget {
               isLocating
                   ? 'Mencari lokasi...'
                   : isUsingDeviceLocation
-                  ? 'Memakai lokasi saya'
+                  ? 'Posisi saya aktif'
                   : 'Gunakan lokasi saya',
             ),
           ),
           const SizedBox(height: 8),
+          if (isUsingDeviceLocation && deviceLocation != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.gps_fixed_rounded,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          deviceLocation!.name == 'Posisi GPS terbaru'
+                              ? 'Menggunakan posisi GPS terbaru'
+                              : 'Menggunakan lokasi terakhir perangkat',
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          '${deviceLocation!.latitude.toStringAsFixed(5)}, '
+                          '${deviceLocation!.longitude.toStringAsFixed(5)}',
+                          style: const TextStyle(
+                            color: AppColors.mutedText,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           DropdownButtonFormField<String?>(
             key: ValueKey(selectedLocation),
             initialValue: selectedLocation,
@@ -74,7 +125,11 @@ class ActivityLocationFilter extends StatelessWidget {
                 borderSide: BorderSide.none,
               ),
             ),
-            hint: const Text('Pilih daerah'),
+            hint: Text(
+              isUsingDeviceLocation
+                  ? 'Atau pilih daerah manual'
+                  : 'Pilih daerah',
+            ),
             items: [
               const DropdownMenuItem<String?>(
                 value: null,

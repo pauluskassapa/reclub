@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_page.dart';
 import '../auth/auth_service.dart';
+import '../daniel_detail/services/supabase_participant_service.dart';
 import 'models/profile_activity.dart';
 import 'widgets/activity_history_card.dart';
 import 'widgets/profile_edit_dialog.dart';
@@ -33,37 +34,62 @@ class _JoanProfilePageState extends State<JoanProfilePage> {
   late String _name;
   late String _bio;
   int _selectedTab = 0;
+  List<ProfileActivity> _activities = const [];
+  bool _isLoadingActivities = true;
 
   @override
   void initState() {
     super.initState();
     _name = widget.initialName;
     _bio = widget.initialBio;
+    _loadActivities();
   }
 
-  static final _activities = [
-    ProfileActivity(
-      title: 'Futsal Santai Minggu Pagi',
-      location: 'Lapangan Rawa Badak',
-      date: DateTime.now().add(const Duration(days: 11)),
-      sport: 'Futsal',
-      icon: Icons.sports_soccer_rounded,
-    ),
-    ProfileActivity(
-      title: 'Badminton Bareng',
-      location: 'GOR Sunter',
-      date: DateTime.now().add(const Duration(days: 17)),
-      sport: 'Badminton',
-      icon: Icons.sports_tennis_rounded,
-    ),
-    ProfileActivity(
-      title: 'Basket 3x3',
-      location: 'Taman Impian Jaya Ancol',
-      date: DateTime.now().subtract(const Duration(days: 31)),
-      sport: 'Basket',
-      icon: Icons.sports_basketball_rounded,
-    ),
-  ];
+  Future<void> _loadActivities() async {
+    List<Map<String, dynamic>> rows = const [];
+    try {
+      rows = await SupabaseParticipantService.instance.fetchUserActivities();
+    } catch (_) {
+      // Guest previews and widget contexts may not have Supabase initialized.
+    }
+    if (!mounted) return;
+    setState(() {
+      _activities = rows.map(_profileActivityFromRow).toList(growable: false);
+      _isLoadingActivities = false;
+    });
+  }
+
+  ProfileActivity _profileActivityFromRow(Map<String, dynamic> row) {
+    final sport = row['category']?.toString().trim();
+    final date =
+        DateTime.tryParse(row['activity_date']?.toString() ?? '') ??
+        DateTime.tryParse(row['created_at']?.toString() ?? '') ??
+        DateTime.now();
+    final normalizedSport = (sport == null || sport.isEmpty)
+        ? 'Olahraga'
+        : sport;
+    return ProfileActivity(
+      title: row['activity_title']?.toString() ?? 'Kegiatan',
+      location:
+          (row['activity_location']?.toString().trim().isNotEmpty ?? false)
+          ? row['activity_location'].toString()
+          : 'Lokasi belum tersedia',
+      date: date,
+      sport: normalizedSport,
+      icon: _sportIcon(normalizedSport),
+    );
+  }
+
+  IconData _sportIcon(String sport) {
+    final normalized = sport.toLowerCase();
+    if (normalized.contains('basket')) return Icons.sports_basketball_rounded;
+    if (normalized.contains('badminton') || normalized.contains('tenis')) {
+      return Icons.sports_tennis_rounded;
+    }
+    if (normalized.contains('renang')) return Icons.pool_rounded;
+    if (normalized.contains('sepeda')) return Icons.directions_bike_rounded;
+    return Icons.sports_soccer_rounded;
+  }
 
   int get _upcomingActivityCount =>
       _activities.where((activity) => activity.isUpcoming).length;
@@ -175,7 +201,12 @@ class _JoanProfilePageState extends State<JoanProfilePage> {
               ),
             ),
           ),
-          if (activities.isEmpty)
+          if (_isLoadingActivities)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (activities.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Column(

@@ -2,13 +2,16 @@ begin;
 
 create table if not exists public.activity_participants (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
   activity_title text not null,
   category text not null,
+  activity_location text not null default '',
+  activity_date date not null default current_date,
   participant_name text not null,
   position text not null default 'Peserta',
   is_host boolean not null default false,
   created_at timestamptz not null default now(),
-  constraint activity_participants_unique_member unique (activity_title, participant_name)
+  constraint activity_participants_unique_member unique (activity_title, user_id)
 );
 
 create index if not exists idx_activity_participants_title
