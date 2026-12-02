@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-class EventLocationField extends StatelessWidget {
+class EventLocationField extends StatefulWidget {
   const EventLocationField({
     super.key,
     required this.controller,
@@ -13,10 +15,17 @@ class EventLocationField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<Position> onLocationSelected;
 
+  @override
+  State<EventLocationField> createState() => _EventLocationFieldState();
+}
+
+class _EventLocationFieldState extends State<EventLocationField> {
+  bool _isLocating = false;
+  Position? _selectedPosition;
+
   Future<void> _getCurrentLocation(BuildContext context) async {
     try {
-      final serviceEnabled =
-          await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
       if (!serviceEnabled) {
         throw const _EventLocationFailure(
@@ -40,13 +49,26 @@ class EventLocationField extends StatelessWidget {
         );
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-        ),
-      );
+      setState(() => _isLocating = true);
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+          ),
+        ).timeout(const Duration(seconds: 8));
+      } on TimeoutException {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown == null) {
+          throw const _EventLocationFailure(
+            'Lokasi belum ditemukan. Atur lokasi emulator lalu coba lagi.',
+          );
+        }
+        position = lastKnown;
+      }
 
-      onLocationSelected(position);
+      widget.onLocationSelected(position);
+      if (mounted) setState(() => _selectedPosition = position);
 
       if (!context.mounted) return;
 
@@ -76,6 +98,8 @@ class EventLocationField extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
     }
   }
 
@@ -94,7 +118,7 @@ class EventLocationField extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         TextFormField(
-          controller: controller,
+          controller: widget.controller,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             hintText: 'Contoh: Gelora Bung Karno, Jakarta',
@@ -125,9 +149,17 @@ class EventLocationField extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: () => _getCurrentLocation(context),
-            icon: const Icon(Icons.my_location),
-            label: const Text('Gunakan Lokasi GPS'),
+            onPressed: _isLocating ? null : () => _getCurrentLocation(context),
+            icon: _isLocating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
+            label: Text(
+              _isLocating ? 'Mengambil lokasi...' : 'Gunakan Lokasi GPS',
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primary,
               side: const BorderSide(color: AppColors.primary),
@@ -138,13 +170,29 @@ class EventLocationField extends StatelessWidget {
             ),
           ),
         ),
+        if (_selectedPosition != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'GPS tersimpan: ${_selectedPosition!.latitude.toStringAsFixed(6)}, ${_selectedPosition!.longitude.toStringAsFixed(6)}',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 5),
         const Text(
           'GPS menyimpan koordinat lokasi. Nama tempat tetap dapat kamu isi atau ubah secara manual.',
-          style: TextStyle(
-            color: AppColors.mutedText,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: AppColors.mutedText, fontSize: 12),
         ),
       ],
     );
