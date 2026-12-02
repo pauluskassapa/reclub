@@ -6,6 +6,8 @@ class ManagedEvent {
     required this.dateTime,
     required this.startHour,
     required this.endHour,
+    this.startMinute = 0,
+    this.endMinute = 0,
     required this.location,
     required this.category,
     required this.capacity,
@@ -24,7 +26,9 @@ class ManagedEvent {
   final String description;
   final DateTime dateTime;
   final int startHour;
+  final int startMinute;
   final int endHour;
+  final int endMinute;
   final String location;
   final String category;
   final int capacity;
@@ -48,9 +52,11 @@ class ManagedEvent {
       id: map['id'].toString(),
       name: map['name'] ?? '',
       description: map['description'] ?? '',
-      dateTime: DateTime(parsedDate.year, parsedDate.month, parsedDate.day),
+      dateTime: DateTime( parsedDate.year, parsedDate.month, parsedDate.day),
       startHour: (map['start_hour'] as num).toInt(),
+      startMinute: (map['start_minute'] as num?)?.toInt() ?? 0,
       endHour: (map['end_hour'] as num).toInt(),
+      endMinute: (map['end_minute'] as num?)?.toInt() ?? 0,
       location: map['location'] ?? '',
       category: map['category'] ?? '',
       capacity: (map['capacity'] as num).toInt(),
@@ -74,7 +80,9 @@ class ManagedEvent {
       'community_id': communityId,
       'event_date': '${dateTime.year}-' '${dateTime.month.toString().padLeft(2, '0')}-' '${dateTime.day.toString().padLeft(2, '0')}',
       'start_hour': startHour,
+      'start_minute': startMinute,
       'end_hour': endHour,
+      'end_minute': endMinute,
       'location': location,
       'latitude': latitude,
       'longitude': longitude,
