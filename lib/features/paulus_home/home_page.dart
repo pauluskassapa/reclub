@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../defrigo_manage_event/models/managed_community.dart';
 import '../defrigo_manage_event/models/managed_event.dart';
 import '../defrigo_manage_event/pages/manage_community_page.dart';
 import '../defrigo_manage_event/pages/manage_event_page.dart';
+import '../defrigo_manage_event/services/community_service.dart';
 import '../alex_registration/registration_page.dart';
 import 'data/managed_event_adapter.dart';
 import 'data/nearby_locations.dart';
@@ -58,11 +60,13 @@ class _HomePageState extends State<HomePage> {
   bool _isLocating = false;
   List<ManagedEvent> _managedEvents = const [];
   List<Activity> _remoteActivities = const [];
+  List<ManagedCommunity> _remoteCommunities = const [];
 
   @override
   void initState() {
     super.initState();
     _loadRemoteActivities();
+    _loadRemoteCommunities();
   }
 
   @override
@@ -174,6 +178,7 @@ class _HomePageState extends State<HomePage> {
                       radiusKm: _radiusKm,
                       onClearFilters: _clearHomeFilters,
                       deviceLocation: _deviceLocation,
+                      communities: _remoteCommunities,
                     ),
                   ],
                 ),
@@ -400,8 +405,18 @@ class _HomePageState extends State<HomePage> {
     setState(() => _remoteActivities = activities);
   }
 
+  Future<void> _loadRemoteCommunities() async {
+    try {
+      final communities = await CommunityService.instance.fetchCommunities();
+      if (!mounted) return;
+      setState(() => _remoteCommunities = communities);
+    } catch (_) {
+      // Klub bawaan tetap tersedia jika data komunitas belum dapat dimuat.
+    }
+  }
+
   Future<void> _refreshHome() async {
-    await _loadRemoteActivities();
+    await Future.wait([_loadRemoteActivities(), _loadRemoteCommunities()]);
   }
 
   void _openRegistration(Activity activity) {
