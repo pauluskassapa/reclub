@@ -86,9 +86,11 @@ class ActivityLocationFilter extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Menggunakan posisi GPS perangkat',
-                          style: TextStyle(
+                        Text(
+                          deviceLocation!.name == 'Posisi GPS terbaru'
+                              ? 'Menggunakan posisi GPS terbaru'
+                              : 'Menggunakan lokasi terakhir perangkat',
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
