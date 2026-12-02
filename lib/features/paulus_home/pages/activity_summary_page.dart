@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/activity.dart';
 
 class ActivitySummaryPage extends StatelessWidget {
-  const ActivitySummaryPage({super.key, required this.activity});
+  const ActivitySummaryPage({super.key, required this.activity, this.onJoin});
   final Activity activity;
+  final VoidCallback? onJoin;
 
   @override
   Widget build(BuildContext context) {
@@ -46,9 +47,14 @@ class ActivitySummaryPage extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          const Text(
-            'Informasi kegiatan. Pendaftaran untuk kegiatan ini belum tersedia.',
-          ),
+          if (onJoin == null)
+            const Text('Informasi kegiatan. Pendaftaran belum tersedia.')
+          else
+            FilledButton.icon(
+              onPressed: onJoin,
+              icon: const Icon(Icons.how_to_reg_outlined),
+              label: const Text('Ikut kegiatan'),
+            ),
         ],
       ),
     );
