@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 
 import '../data/nearby_locations.dart';
@@ -38,31 +40,30 @@ class DeviceLocationService {
       );
     }
 
-    final lastKnownPosition = await Geolocator.getLastKnownPosition();
-    if (lastKnownPosition != null) {
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+        ),
+      ).timeout(const Duration(seconds: 6));
       return NearbyLocation(
-        name: 'Lokasi perangkat',
-        latitude: lastKnownPosition.latitude,
-        longitude: lastKnownPosition.longitude,
+        name: 'Posisi GPS terbaru',
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+    } on TimeoutException {
+      final lastKnownPosition = await Geolocator.getLastKnownPosition();
+      if (lastKnownPosition != null) {
+        return NearbyLocation(
+          name: 'Lokasi terakhir perangkat',
+          latitude: lastKnownPosition.latitude,
+          longitude: lastKnownPosition.longitude,
+        );
+      }
+      throw const DeviceLocationException(
+        'Lokasi belum ditemukan. Coba nyalakan GPS atau pilih daerah secara manual.',
       );
     }
-
-    final position =
-        await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-          ),
-        ).timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => throw const DeviceLocationException(
-            'Lokasi belum ditemukan. Coba nyalakan GPS atau pilih daerah secara manual.',
-          ),
-        );
-    return NearbyLocation(
-      name: 'Lokasi saya',
-      latitude: position.latitude,
-      longitude: position.longitude,
-    );
   }
 }
 
