@@ -110,7 +110,10 @@ class FeaturedSection extends StatelessWidget {
           ),
         ),
         if (filteredActivities.isEmpty)
-          _EmptyResults(onClearFilters: onClearFilters)
+          _EmptyResults(
+            onClearFilters: onClearFilters,
+            filterDescription: _filterDescription(location),
+          )
         else
           ...filteredActivities.map((activity) {
             final distance = location == null
@@ -129,6 +132,27 @@ class FeaturedSection extends StatelessWidget {
       ],
     );
   }
+
+  String _filterDescription(NearbyLocation? location) {
+    final filters = <String>[];
+    final query = searchQuery.trim();
+
+    if (query.isNotEmpty) filters.add('kata kunci “$query”');
+    if (selectedCategory != 'Semua') filters.add(selectedCategory);
+    if (selectedTime != null) {
+      filters.add(
+        selectedTime == ActivityTimeGroup.weekday
+            ? 'hari kerja'
+            : 'akhir pekan',
+      );
+    }
+    if (location != null) filters.add('radius ${radiusKm.round()} km');
+
+    if (filters.isEmpty) {
+      return 'Coba ubah kata kunci atau filter pencarianmu.';
+    }
+    return 'Tidak ada kegiatan untuk ${filters.join(', ')}.';
+  }
 }
 
 double? _distanceFrom(NearbyLocation location, Activity activity) {
@@ -144,9 +168,13 @@ double? _distanceFrom(NearbyLocation location, Activity activity) {
 }
 
 class _EmptyResults extends StatelessWidget {
-  const _EmptyResults({required this.onClearFilters});
+  const _EmptyResults({
+    required this.onClearFilters,
+    required this.filterDescription,
+  });
 
   final VoidCallback onClearFilters;
+  final String filterDescription;
 
   @override
   Widget build(BuildContext context) {
@@ -176,8 +204,8 @@ class _EmptyResults extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Coba ubah kata kunci atau filter pencarianmu.',
+            Text(
+              filterDescription,
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.mutedText),
             ),
