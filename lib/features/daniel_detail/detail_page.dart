@@ -26,12 +26,17 @@ class DetailPage extends StatefulWidget {
 }
 
 class _DetailPageState extends State<DetailPage> {
+  static final Set<String> _localBookmarkedActivityKeys = <String>{};
+
   List<FutsalParticipant>? _participantsList;
 
   bool _isFavorite = false;
   bool _isJoined = false;
   String _selectedRole = 'All-Rounder';
   late String _registeredUserName;
+
+  String get _activityBookmarkKey =>
+      (widget.activity?.id ?? _config.title).trim().toLowerCase();
 
   String _resolveCurrentUserName() {
     try {
@@ -54,6 +59,7 @@ class _DetailPageState extends State<DetailPage> {
   void initState() {
     super.initState();
     _registeredUserName = _resolveCurrentUserName();
+    _isFavorite = _localBookmarkedActivityKeys.contains(_activityBookmarkKey);
     _loadParticipants();
   }
 
@@ -379,6 +385,30 @@ class _DetailPageState extends State<DetailPage> {
     final config = _config;
 
     if (_isJoined) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Batalkan Keikutsertaan?'),
+          content: Text(
+            'Apakah kamu yakin ingin membatalkan keikutsertaan di ${config.title}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Tidak'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+              ),
+              child: const Text('Batalkan'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
       final participantName = _registeredUserName;
       setState(() {
         _participants.removeWhere((p) => p.name == participantName);
@@ -546,7 +576,27 @@ class _DetailPageState extends State<DetailPage> {
                 }
               },
               onFavoriteTap: () {
-                setState(() => _isFavorite = !_isFavorite);
+                setState(() {
+                  _isFavorite = !_isFavorite;
+                  if (_isFavorite) {
+                    _localBookmarkedActivityKeys.add(_activityBookmarkKey);
+                  } else {
+                    _localBookmarkedActivityKeys.remove(_activityBookmarkKey);
+                  }
+                });
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        _isFavorite
+                            ? '${config.title} disimpan ke favorit.'
+                            : '${config.title} dihapus dari favorit.',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
               },
             ),
             DetailCategoryChips(
