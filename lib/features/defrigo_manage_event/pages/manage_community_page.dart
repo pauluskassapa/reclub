@@ -93,188 +93,11 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
       return;
     }
 
-    final nameController = TextEditingController();
-    final descriptionController = TextEditingController();
-    final locationController = TextEditingController();
-
-    final formKey = GlobalKey<FormState>();
-
-    const categories = [
-      'Sepak bola',
-      'Futsal',
-      'Basket',
-      'Badminton',
-      'Voli',
-      'Lari',
-      'Tenis',
-      'Lainnya',
-    ];
-
-    String category = categories.first;
-
     final created = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) {
-        bool isSubmitting = false;
-
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text(
-                'Buat Komunitas',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              content: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: nameController,
-                        maxLength: 60,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama komunitas',
-                          hintText: 'Contoh: Jakarta Futsal Club',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Nama komunitas wajib diisi.';
-                          }
-
-                          if (value.trim().length < 3) {
-                            return 'Nama minimal 3 karakter.';
-                          }
-
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        value: category,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Kategori olahraga',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: categories.map((item) {
-                          return DropdownMenuItem<String>(
-                            value: item,
-                            child: Text(item),
-                          );
-                        }).toList(),
-                        onChanged: isSubmitting
-                            ? null
-                            : (value) {
-                                if (value != null) {
-                                  setDialogState(() {
-                                    category = value;
-                                  });
-                                }
-                              },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: descriptionController,
-                        maxLines: 3,
-                        maxLength: 500,
-                        decoration: const InputDecoration(
-                          labelText: 'Deskripsi komunitas',
-                          hintText: 'Jelaskan komunitas Anda',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Deskripsi wajib diisi.';
-                          }
-
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: locationController,
-                        maxLength: 100,
-                        decoration: const InputDecoration(
-                          labelText: 'Lokasi komunitas',
-                          hintText: 'Contoh: Jakarta Selatan',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Lokasi wajib diisi.';
-                          }
-
-                          return null;
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: isSubmitting
-                      ? null
-                      : () {
-                          Navigator.pop(dialogContext, false);
-                        },
-                  child: const Text('Batal'),
-                ),
-                FilledButton(
-                  onPressed: isSubmitting
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
-
-                          setDialogState(() {
-                            isSubmitting = true;
-                          });
-
-                          try {
-                            await _service.createCommunity(
-                              name: nameController.text.trim(),
-                              category: category,
-                              description: descriptionController.text.trim(),
-                              location: locationController.text.trim(),
-                            );
-
-                            if (!mounted) return;
-
-                            Navigator.pop(dialogContext, true);
-                          } catch (error) {
-                            setDialogState(() {
-                              isSubmitting = false;
-                            });
-
-                            _showMessage('Gagal membuat komunitas: $error');
-                          }
-                        },
-                  child: isSubmitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Buat Komunitas'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _CreateCommunityDialog(service: _service),
     );
-
-    nameController.dispose();
-    descriptionController.dispose();
-    locationController.dispose();
 
     if (created == true && mounted) {
       await _loadCommunities();
@@ -734,6 +557,170 @@ class _ManageCommunityPageState extends State<ManageCommunityPage> {
               label: const Text('Buat Komunitas'),
             ),
       body: _buildBody(),
+    );
+  }
+}
+
+class _CreateCommunityDialog extends StatefulWidget {
+  const _CreateCommunityDialog({required this.service});
+
+  final CommunityService service;
+
+  @override
+  State<_CreateCommunityDialog> createState() => _CreateCommunityDialogState();
+}
+
+class _CreateCommunityDialogState extends State<_CreateCommunityDialog> {
+  static const _categories = [
+    'Sepak bola',
+    'Futsal',
+    'Basket',
+    'Badminton',
+    'Voli',
+    'Lari',
+    'Tenis',
+    'Lainnya',
+  ];
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _locationController = TextEditingController();
+  String _category = _categories.first;
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _locationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await widget.service.createCommunity(
+        name: _nameController.text.trim(),
+        category: _category,
+        description: _descriptionController.text.trim(),
+        location: _locationController.text.trim(),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membuat komunitas: $error'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  String? _required(String? value, String label) {
+    if (value == null || value.trim().isEmpty) return '$label wajib diisi.';
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text(
+        'Buat Komunitas',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                maxLength: 60,
+                decoration: const InputDecoration(
+                  labelText: 'Nama komunitas',
+                  hintText: 'Contoh: Jakarta Futsal Club',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final missing = _required(value, 'Nama komunitas');
+                  if (missing != null) return missing;
+                  return value!.trim().length < 3
+                      ? 'Nama minimal 3 karakter.'
+                      : null;
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Kategori olahraga',
+                  border: OutlineInputBorder(),
+                ),
+                items: _categories
+                    .map(
+                      (item) => DropdownMenuItem<String>(
+                        value: item,
+                        child: Text(item),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isSubmitting
+                    ? null
+                    : (value) => setState(() => _category = value!),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descriptionController,
+                maxLines: 3,
+                maxLength: 500,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi komunitas',
+                  hintText: 'Jelaskan komunitas Anda',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) => _required(value, 'Deskripsi'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _locationController,
+                maxLength: 100,
+                decoration: const InputDecoration(
+                  labelText: 'Lokasi komunitas',
+                  hintText: 'Contoh: Jakarta Selatan',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) => _required(value, 'Lokasi'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _isSubmitting ? null : _submit,
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Buat Komunitas'),
+        ),
+      ],
     );
   }
 }
