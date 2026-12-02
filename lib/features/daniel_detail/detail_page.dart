@@ -507,7 +507,14 @@ class _DetailPageState extends State<DetailPage> {
   Widget build(BuildContext context) {
     final config = _config;
     final participants = _participants;
-    final bool isBasket = config.category.toLowerCase() == 'basket';
+    final categoryLower = config.category.toLowerCase();
+    final bool supportsTeamGenerator =
+        categoryLower == 'basket' ||
+        categoryLower == 'futsal' ||
+        categoryLower == 'voli' ||
+        categoryLower == 'volleyball';
+    final int defaultPlayersPerTeam =
+        (categoryLower == 'voli' || categoryLower == 'volleyball') ? 6 : 5;
     final int remainingSlots = (config.capacity - participants.length).clamp(
       0,
       config.capacity,
@@ -564,13 +571,13 @@ class _DetailPageState extends State<DetailPage> {
               longitude: widget.activity?.longitude,
               onRouteTap: () => _openMapsRoute(config),
             ),
-            if (isBasket)
+            if (supportsTeamGenerator)
               TeamGenerator(
                 participantNames: participants
                     .map((player) => player.name)
                     .toList(),
                 defaultTeamCount: 2,
-                defaultPlayersPerTeam: 5,
+                defaultPlayersPerTeam: defaultPlayersPerTeam,
               ),
             DetailCommunityChatCard(
               activityTitle: config.title,
@@ -726,7 +733,7 @@ class _SportDetailConfig {
   }
 }
 
-class _SportCategoryPreset {
+  class _SportCategoryPreset {
   const _SportCategoryPreset({
     required this.courtType,
     required this.fee,

@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Cadangan / Rotasi Berikutnya'), findsOneWidget);
   });
 
-  testWidgets('Futsal DetailPage hides team generator for now', (tester) async {
+  testWidgets('Futsal DetailPage shows team generator', (tester) async {
     final futsalActivity = sampleActivities.firstWhere(
       (activity) => activity.title == 'Fun Futsal Bareng',
     );
@@ -91,7 +91,12 @@ void main() {
       MaterialApp(home: DetailPage(activity: futsalActivity)),
     );
 
-    expect(find.byType(TeamGenerator), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Pembagian Tim Otomatis'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(TeamGenerator), findsOneWidget);
     expect(find.text('Tanya Reclub AI'), findsNothing);
   });
 }
