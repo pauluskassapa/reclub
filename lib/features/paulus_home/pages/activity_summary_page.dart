@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/activity.dart';
 
@@ -6,6 +7,23 @@ class ActivitySummaryPage extends StatelessWidget {
   const ActivitySummaryPage({super.key, required this.activity, this.onJoin});
   final Activity activity;
   final VoidCallback? onJoin;
+
+  Future<void> _openRoute(BuildContext context) async {
+    final destination = activity.latitude != null && activity.longitude != null
+        ? '${activity.latitude!.toStringAsFixed(6)},${activity.longitude!.toStringAsFixed(6)}'
+        : activity.location;
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destination,
+      'travelmode': 'driving',
+    });
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google Maps tidak dapat dibuka.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,11 +34,23 @@ class ActivitySummaryPage extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.asset(
-              activity.imagePath,
-              height: 210,
-              fit: BoxFit.cover,
-            ),
+            child: activity.imageUrl == null
+                ? Image.asset(
+                    activity.imagePath,
+                    height: 210,
+                    fit: BoxFit.cover,
+                  )
+                : Image.network(
+                    activity.imageUrl!,
+                    height: 210,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Image.asset(
+                      activity.imagePath,
+                      height: 210,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
           ),
           const SizedBox(height: 20),
           Text(
@@ -34,6 +64,14 @@ class ActivitySummaryPage extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.location_on_outlined),
             title: Text(activity.location),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => _openRoute(context),
+              icon: const Icon(Icons.directions_rounded),
+              label: const Text('Buka rute di Google Maps'),
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.schedule),
