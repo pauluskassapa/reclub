@@ -7,8 +7,6 @@ import 'registration_section_card.dart';
 class RegistrationSummary extends StatelessWidget {
   const RegistrationSummary({
     super.key,
-    required this.name,
-    required this.email,
     required this.phone,
     required this.schedule,
     required this.location,
@@ -16,8 +14,6 @@ class RegistrationSummary extends StatelessWidget {
     this.isEligible = true,
   });
 
-  final String name;
-  final String email;
   final String phone;
   final RegistrationSchedule schedule;
   final RegistrationLocation location;
@@ -40,8 +36,6 @@ class RegistrationSummary extends StatelessWidget {
       title: 'Ringkasan pendaftaran',
       child: Column(
         children: [
-          _SummaryRow(label: 'Peserta', value: name),
-          _SummaryRow(label: 'Email', value: email),
           _SummaryRow(label: 'Kontak', value: phone),
           _SummaryRow(label: 'Jadwal', value: '${schedule.title}\n${schedule.label}'),
           _SummaryRow(

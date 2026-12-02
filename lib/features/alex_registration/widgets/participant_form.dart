@@ -6,47 +6,17 @@ import 'registration_section_card.dart';
 class ParticipantForm extends StatelessWidget {
   const ParticipantForm({
     super.key,
-    required this.nameController,
-    required this.emailController,
     required this.phoneController,
   });
 
-  final TextEditingController nameController;
-  final TextEditingController emailController;
   final TextEditingController phoneController;
 
   @override
   Widget build(BuildContext context) {
     return RegistrationSectionCard(
-      title: 'Data peserta',
+      title: 'Kontak peserta',
       child: Column(
         children: [
-          _ParticipantField(
-            controller: nameController,
-            label: 'Nama lengkap',
-            hint: 'Masukkan nama peserta',
-            icon: Icons.person_outline,
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Nama wajib diisi'
-                : null,
-          ),
-          const SizedBox(height: 12),
-          _ParticipantField(
-            controller: emailController,
-            label: 'Email',
-            hint: 'nama@email.com',
-            icon: Icons.mail_outline,
-            keyboardType: TextInputType.emailAddress,
-            validator: (value) {
-              final email = value?.trim() ?? '';
-              if (email.isEmpty) return 'Email wajib diisi';
-              if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-                return 'Masukkan alamat email yang valid';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
           _ParticipantField(
             controller: phoneController,
             label: 'Nomor WhatsApp',
