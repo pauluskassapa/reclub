@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../alex_registration/registration_page.dart';
+import '../../../defrigo_manage_event/models/managed_event.dart';
+import '../../../defrigo_manage_event/pages/manage_event_page.dart';
+import '../../../defrigo_manage_event/services/community_service.dart';
+import '../../../defrigo_manage_event/services/event_service.dart';
 import '../../models/club.dart';
 import '../detail_community_chat.dart';
+import 'club_activities_section.dart';
 import 'header.dart';
 import 'join_botton.dart';
 import 'proflie.dart';
@@ -29,12 +36,140 @@ class ClubDetailPage extends StatefulWidget {
 class _ClubDetailPageState extends State<ClubDetailPage> {
   bool _isBookmarked = false;
   bool _isMember = false;
+  bool _isClubManager = false;
+  bool _isLoadingClubData = false;
+  String? _resolvedCommunityId;
+  int? _remoteMemberCount;
+  List<ManagedEvent> _clubEvents = const [];
 
-  void _toggleMembership() {
+  @override
+  void initState() {
+    super.initState();
+    _resolvedCommunityId = widget.club.communityId;
+    _loadClubData();
+  }
+
+  String? _currentUserIdOrNull() {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _loadClubData() async {
+    if (!mounted) return;
+    setState(() => _isLoadingClubData = true);
+
+    try {
+      var communityId = _resolvedCommunityId;
+      if (communityId == null) {
+        final communities = await CommunityService.instance.fetchCommunities();
+        final normalizedName = widget.club.name.trim().toLowerCase();
+        for (final community in communities) {
+          if (community.name.trim().toLowerCase() == normalizedName) {
+            communityId = community.id;
+            break;
+          }
+        }
+      }
+
+      if (communityId == null) {
+        if (!mounted) return;
+        setState(() => _isLoadingClubData = false);
+        return;
+      }
+
+      final results = await Future.wait([
+        CommunityService.instance.fetchMembers(communityId),
+        EventService.instance.fetchEvents(),
+      ]);
+
+      final members = results[0] as List<Map<String, dynamic>>;
+      final allEvents = results[1] as List<ManagedEvent>;
+      final clubOnlyEvents = allEvents
+          .where(
+            (event) =>
+                event.isCommunityEvent && event.communityId == communityId,
+          )
+          .toList(growable: false);
+
+      final userId = _currentUserIdOrNull();
+      var isMember = _isMember;
+      var isManager = false;
+      if (userId != null) {
+        isMember = false;
+        for (final member in members) {
+          if (member['user_id']?.toString() == userId) {
+            isMember = true;
+            final role = (member['role'] ?? '').toString().toLowerCase();
+            if (role == 'owner' || role == 'admin') {
+              isManager = true;
+            }
+            break;
+          }
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _resolvedCommunityId = communityId;
+        _remoteMemberCount = members.length;
+        _isMember = isMember;
+        _isClubManager = isManager;
+        _clubEvents = clubOnlyEvents;
+        _isLoadingClubData = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingClubData = false);
+    }
+  }
+
+  Future<void> _toggleMembership() async {
+    final communityId = _resolvedCommunityId;
+    final userId = _currentUserIdOrNull();
+    final targetJoin = !_isMember;
+
     setState(() {
-      _isMember = !_isMember;
+      _isMember = targetJoin;
+      if (_remoteMemberCount != null) {
+        _remoteMemberCount =
+            (_remoteMemberCount! + (targetJoin ? 1 : -1)).clamp(0, 999999);
+      }
     });
 
+    if (communityId != null && userId != null) {
+      try {
+        if (targetJoin) {
+          await CommunityService.instance.joinCommunity(communityId);
+        } else {
+          await CommunityService.instance.leaveCommunity(communityId);
+        }
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _isMember = !targetJoin;
+          if (_remoteMemberCount != null) {
+            _remoteMemberCount =
+                (_remoteMemberCount! + (targetJoin ? -1 : 1)).clamp(0, 999999);
+          }
+        });
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Gagal memperbarui keanggotaan klub. Coba lagi nanti.',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        return;
+      }
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -49,10 +184,63 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
       );
   }
 
+  Future<void> _openCreateClubActivity() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ManageEventPage(
+          onEventsChanged: (events) {
+            final communityId = _resolvedCommunityId;
+            if (communityId == null || !mounted) return;
+            final filtered = events
+                .where(
+                  (event) =>
+                      event.isCommunityEvent &&
+                      event.communityId == communityId,
+                )
+                .toList(growable: false);
+            setState(() => _clubEvents = filtered);
+          },
+        ),
+      ),
+    );
+    if (mounted) {
+      await _loadClubData();
+    }
+  }
+
+  void _handleJoinClubActivity(ManagedEvent event) {
+    if (!_isMember) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Gabung ke ${widget.club.name} dulu untuk ikut kegiatan khusus klub.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RegistrationPage(
+          event: event,
+          hostName: widget.club.name,
+          isClubMember: true,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final club = widget.club;
-    final currentMembers = club.memberCount + (_isMember ? 1 : 0);
+    final currentMembers =
+        _remoteMemberCount ?? (club.memberCount + (_isMember ? 1 : 0));
+    final bool canCreateActivity =
+        _resolvedCommunityId == null || _isClubManager;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -86,6 +274,15 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
               accentColor: club.accentColor,
             ),
             ClubProfileSection(club: club),
+            ClubActivitiesSection(
+              clubName: club.name,
+              events: _clubEvents,
+              isLoading: _isLoadingClubData,
+              isMember: _isMember,
+              canCreateActivity: canCreateActivity,
+              onCreateActivity: _openCreateClubActivity,
+              onJoinActivity: _handleJoinClubActivity,
+            ),
             const SizedBox(height: 6),
             DetailCommunityChatCard(
               activityTitle: 'Klub: ${club.name}',
