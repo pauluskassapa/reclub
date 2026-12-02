@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../daniel_detail/models/club.dart';
 import '../../daniel_detail/widgets/club/club_detail.dart';
+import '../../defrigo_manage_event/models/managed_community.dart';
 import '../data/nearby_locations.dart';
 
 class PopularClubsSection extends StatelessWidget {
@@ -14,6 +16,7 @@ class PopularClubsSection extends StatelessWidget {
     required this.onClearFilters,
     required this.onSportSelected,
     this.deviceLocation,
+    this.communities = const [],
     required this.onCreateClub,
   });
 
@@ -24,11 +27,12 @@ class PopularClubsSection extends StatelessWidget {
   final VoidCallback onClearFilters;
   final ValueChanged<String> onSportSelected;
   final NearbyLocation? deviceLocation;
+  final List<ManagedCommunity> communities;
   final VoidCallback onCreateClub;
 
   @override
   Widget build(BuildContext context) {
-    const clubs = [
+    final clubs = <_ClubCard>[
       _ClubCard(
         name: 'Jakarta Futsal Club',
         category: 'Sepak bola',
@@ -98,6 +102,16 @@ class PopularClubsSection extends StatelessWidget {
         sport: 'Pingpong · 29 anggota',
         latitude: -6.251,
         longitude: 106.823,
+      ),
+      ...communities.map(
+        (community) => _ClubCard(
+          name: community.name,
+          category: community.category,
+          sport: '${community.category} · Komunitas baru',
+          latitude: community.latitude ?? -6.2615,
+          longitude: community.longitude ?? 106.8106,
+          detailClub: Club.fromManagedCommunity(community),
+        ),
       ),
     ];
 
@@ -191,7 +205,9 @@ class PopularClubsSection extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ClubDetailPage.fromClubName(club.name),
+                    builder: (_) => club.detailClub == null
+                        ? ClubDetailPage.fromClubName(club.name)
+                        : ClubDetailPage(club: club.detailClub!),
                   ),
                 );
               },
@@ -210,6 +226,7 @@ class _ClubCard extends StatelessWidget {
     required this.sport,
     required this.latitude,
     required this.longitude,
+    this.detailClub,
   });
 
   final String name;
@@ -217,6 +234,7 @@ class _ClubCard extends StatelessWidget {
   final String sport;
   final double latitude;
   final double longitude;
+  final Club? detailClub;
 
   @override
   Widget build(BuildContext context) {

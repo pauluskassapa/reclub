@@ -35,7 +35,7 @@ class ActivityCard extends StatelessWidget {
               MaterialPageRoute<void>(
                 builder: (_) => hasDetail
                     ? DetailPage(activity: activity)
-                    : ActivitySummaryPage(activity: activity),
+                    : ActivitySummaryPage(activity: activity, onJoin: onJoin),
               ),
             );
           },

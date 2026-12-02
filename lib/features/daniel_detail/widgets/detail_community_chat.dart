@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../services/supabase_community_service.dart';
@@ -181,6 +182,17 @@ class _CommunityChatBottomSheetState extends State<CommunityChatBottomSheet> {
   bool _isSending = false;
   Timer? _pollingTimer;
 
+  String get _currentSenderName {
+    final user = Supabase.instance.client.auth.currentUser;
+    final username = user?.userMetadata?['username'];
+    if (username is String && username.trim().isNotEmpty) {
+      return username.trim();
+    }
+    final email = user?.email;
+    if (email != null && email.contains('@')) return email.split('@').first;
+    return 'Anggota RECLUB';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -229,10 +241,12 @@ class _CommunityChatBottomSheetState extends State<CommunityChatBottomSheet> {
 
     setState(() => _isSending = true);
 
-    final roleBadge = widget.isJoined ? widget.currentUserRole : 'Calon Peserta';
+    final roleBadge = widget.isJoined
+        ? widget.currentUserRole
+        : 'Calon Peserta';
     await _service.sendMessage(
       activityTitle: widget.activityTitle,
-      senderName: 'Daniel (Kamu)',
+      senderName: _currentSenderName,
       senderRole: roleBadge,
       messageText: text,
     );
@@ -397,7 +411,9 @@ class _CommunityChatBottomSheetState extends State<CommunityChatBottomSheet> {
             Expanded(
               child: _isLoading
                   ? const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     )
                   : ListView.builder(
                       controller: _scrollController,
@@ -427,8 +443,9 @@ class _CommunityChatBottomSheetState extends State<CommunityChatBottomSheet> {
                   final statusText =
                       SupabaseCommunityService.quickStatusMessages[index];
                   return ActionChip(
-                    onPressed:
-                        _isSending ? null : () => _handleSend(statusText),
+                    onPressed: _isSending
+                        ? null
+                        : () => _handleSend(statusText),
                     backgroundColor: AppColors.surface,
                     side: BorderSide(
                       color: AppColors.secondary.withValues(alpha: 0.35),
@@ -461,7 +478,8 @@ class _CommunityChatBottomSheetState extends State<CommunityChatBottomSheet> {
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _handleSend(),
                         decoration: InputDecoration(
-                          hintText: 'Kirim pesan ke anggota ${widget.clubName}...',
+                          hintText:
+                              'Kirim pesan ke anggota ${widget.clubName}...',
                           hintStyle: const TextStyle(
                             color: AppColors.mutedText,
                             fontSize: 13,
@@ -547,8 +565,9 @@ class _CommunityMessageBubble extends StatelessWidget {
           ],
         ),
         child: Column(
-          crossAxisAlignment:
-              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isMe
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -571,8 +590,8 @@ class _CommunityMessageBubble extends StatelessWidget {
                     color: isMe
                         ? Colors.white.withValues(alpha: 0.22)
                         : message.isHost
-                            ? AppColors.accent.withValues(alpha: 0.3)
-                            : AppColors.secondary.withValues(alpha: 0.14),
+                        ? AppColors.accent.withValues(alpha: 0.3)
+                        : AppColors.secondary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -581,8 +600,8 @@ class _CommunityMessageBubble extends StatelessWidget {
                       color: isMe
                           ? Colors.white
                           : message.isHost
-                              ? const Color(0xFF9A6B00)
-                              : AppColors.secondary,
+                          ? const Color(0xFF9A6B00)
+                          : AppColors.secondary,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
