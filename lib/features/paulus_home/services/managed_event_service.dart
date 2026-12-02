@@ -67,6 +67,7 @@ class ActivityRemoteMapper {
       location: location.isEmpty ? 'Lokasi menyusul' : location,
       schedule: _schedule(startsAt, endsAt),
       imagePath: _imageForCategory(category),
+      imageUrl: _eventImageUrl(_text(json, ['image_url', 'image_path'])),
       timeGroup:
           startsAt?.weekday == DateTime.saturday ||
               startsAt?.weekday == DateTime.sunday
@@ -180,5 +181,13 @@ class ActivityRemoteMapper {
       'pingpong' => 'assets/images/pingpong.jpg',
       _ => 'assets/images/home_hero.jpg',
     };
+  }
+
+  static String? _eventImageUrl(String imagePath) {
+    if (imagePath.isEmpty) return null;
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+    return '${SupabaseCommunityService.supabaseUrl}/storage/v1/object/public/event-images/${Uri.encodeFull(imagePath)}';
   }
 }

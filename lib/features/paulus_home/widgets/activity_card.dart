@@ -45,12 +45,25 @@ class ActivityCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    activity.imagePath,
-                    width: 76,
-                    height: 76,
-                    fit: BoxFit.cover,
-                  ),
+                  child: activity.imageUrl == null
+                      ? Image.asset(
+                          activity.imagePath,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                        )
+                      : Image.network(
+                          activity.imageUrl!,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Image.asset(
+                            activity.imagePath,
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
