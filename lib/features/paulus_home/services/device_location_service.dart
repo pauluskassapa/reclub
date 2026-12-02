@@ -38,6 +38,15 @@ class DeviceLocationService {
       );
     }
 
+    final lastKnownPosition = await Geolocator.getLastKnownPosition();
+    if (lastKnownPosition != null) {
+      return NearbyLocation(
+        name: 'Lokasi perangkat',
+        latitude: lastKnownPosition.latitude,
+        longitude: lastKnownPosition.longitude,
+      );
+    }
+
     final position =
         await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
