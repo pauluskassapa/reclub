@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../widgets/detail_participant_list.dart';
 import 'supabase_community_service.dart';
@@ -27,7 +28,8 @@ class SupabaseParticipantService {
 
   Map<String, String> get _headers => {
         'apikey': _apiKey,
-        'Authorization': 'Bearer $_apiKey',
+        'Authorization':
+            'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken ?? _apiKey}',
         'Content-Type': 'application/json; charset=UTF-8',
         'Prefer': 'return=representation',
       };
@@ -89,7 +91,10 @@ class SupabaseParticipantService {
     required String category,
     required String participantName,
     required String position,
+    String activityLocation = '',
+    DateTime? activityDate,
   }) async {
+    final user = Supabase.instance.client.auth.currentUser;
     final participant = FutsalParticipant(
       name: participantName,
       position: position,
@@ -107,7 +112,7 @@ class SupabaseParticipantService {
 
     try {
       final uri = Uri.parse(
-        '$_baseUrl/rest/v1/$_tableName?on_conflict=activity_title,participant_name',
+        '$_baseUrl/rest/v1/$_tableName?on_conflict=activity_title,user_id',
       );
       final headers = {
         ..._headers,
@@ -119,6 +124,11 @@ class SupabaseParticipantService {
         'participant_name': participantName,
         'position': position,
         'is_host': false,
+        if (user != null) 'user_id': user.id,
+        'activity_location': activityLocation,
+        if (activityDate != null)
+          'activity_date':
+              '${activityDate.year}-${activityDate.month.toString().padLeft(2, '0')}-${activityDate.day.toString().padLeft(2, '0')}',
       });
 
       final response = await http
@@ -136,6 +146,30 @@ class SupabaseParticipantService {
     return false;
   }
 
+  /// Mengambil pendaftaran cloud milik pengguna yang sedang masuk.
+  Future<List<Map<String, dynamic>>> fetchUserActivities() async {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return const [];
+
+      final uri = Uri.parse(
+        '$_baseUrl/rest/v1/$_tableName?select=activity_title,category,activity_location,activity_date,created_at'
+        '&user_id=eq.${Uri.encodeQueryComponent(user.id)}'
+        '&order=activity_date.desc,created_at.desc',
+      );
+      final response = await http
+          .get(uri, headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return const [];
+
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is! List) return const [];
+      return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Menghapus peserta dari kegiatan saat klik "Batal Ikut" di Supabase.
   /// Mengembalikan `true` jika berhasil terhapus di Supabase cloud.
   Future<bool> leaveActivity({
@@ -150,10 +184,12 @@ class SupabaseParticipantService {
     try {
       final encodedTitle = Uri.encodeQueryComponent(activityTitle);
       final encodedName = Uri.encodeQueryComponent(participantName);
+      final userId = Supabase.instance.client.auth.currentUser?.id;
       final uri = Uri.parse(
         '$_baseUrl/rest/v1/$_tableName'
         '?activity_title=eq.$encodedTitle'
-        '&participant_name=eq.$encodedName',
+        '&participant_name=eq.$encodedName'
+        '${userId == null ? '' : '&user_id=eq.${Uri.encodeQueryComponent(userId)}'}',
       );
 
       final response = await http

@@ -363,6 +363,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
         category: widget.event?.category ?? _eventType.label,
         participantName: _participantName,
         position: widget.participantPosition,
+        activityLocation: widget.event?.location ?? _location.name,
+        activityDate: widget.event?.dateTime,
       );
     } on RegistrationSaveException {
       if (!mounted) return;
