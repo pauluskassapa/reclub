@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../paulus_home/home_page.dart';
-import 'auth_page.dart';
+// import 'auth_page.dart';
 import 'reset_password_page.dart';
 
 class ReclubAuthGate extends StatefulWidget {
@@ -40,7 +40,8 @@ class _ReclubAuthGateState extends State<ReclubAuthGate> {
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return const AuthPage();
+    // if (user == null) return const AuthPage();
+    if (user == null) return const HomePage();
 
     final username = user.userMetadata?['username'];
     final displayName = username is String && username.trim().isNotEmpty

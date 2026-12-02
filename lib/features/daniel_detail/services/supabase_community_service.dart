@@ -78,6 +78,32 @@ class SupabaseCommunityService {
 
   List<CommunityChatMessage> _getInitialSeedMessages(String activityTitle) {
     final now = DateTime.now();
+
+    if (activityTitle.startsWith('Klub: ')) {
+      final clubName = activityTitle.substring('Klub: '.length).trim();
+      return [
+        CommunityChatMessage(
+          id: 'seed-club-1-$clubName',
+          activityTitle: activityTitle,
+          senderName: 'Host $clubName',
+          senderRole: 'Host • Pengurus Klub',
+          messageText:
+              'Selamat datang di ruang diskusi $clubName! Silakan perkenalkan diri, tanya jadwal latihan rutin, atau ajak main bareng di sini.',
+          createdAt: now.subtract(const Duration(minutes: 40)),
+          isHost: true,
+        ),
+        CommunityChatMessage(
+          id: 'seed-club-2-$clubName',
+          activityTitle: activityTitle,
+          senderName: 'Anggota Komunitas',
+          senderRole: 'Anggota Klub',
+          messageText:
+              'Halo semuanya! Untuk sesi rutin minggu ini kita kumpul 15 menit sebelum mulai ya biar sempat pemanasan bareng.',
+          createdAt: now.subtract(const Duration(minutes: 18)),
+        ),
+      ];
+    }
+
     final isBasket = activityTitle.toLowerCase().contains('basket');
 
     if (isBasket) {

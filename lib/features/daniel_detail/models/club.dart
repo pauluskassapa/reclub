@@ -5,6 +5,7 @@ import '../../defrigo_manage_event/models/managed_community.dart';
 /// Model data untuk merepresentasikan profil, lokasi, dan statistik Klub Olahraga.
 class Club {
   const Club({
+    this.communityId,
     required this.name,
     required this.category,
     required this.accentColor,
@@ -25,6 +26,44 @@ class Club {
     required this.latitude,
     required this.longitude,
   });
+
+  /// Mengonversi [ManagedCommunity] dari Supabase menjadi objek [Club]
+  /// agar dapat langsung ditampilkan di [ClubDetailPage].
+  factory Club.fromManagedCommunity(
+    ManagedCommunity community, {
+    int memberCount = 1,
+    String hostName = 'Pengurus Komunitas',
+  }) {
+    final (accentColor, sportIcon, bannerImagePath, defaultHighlights) =
+        _themeForCategory(community.category);
+    final (fallbackLat, fallbackLon) =
+        _coordinatesForLocation(community.location);
+
+    return Club(
+      communityId: community.id,
+      name: community.name,
+      category: community.category,
+      accentColor: accentColor,
+      sportIcon: sportIcon,
+      bannerImagePath: bannerImagePath,
+      memberCount: memberCount,
+      rating: 5.0,
+      weeklySessions: '1x / Minggu',
+      foundedYear: DateTime.now().year,
+      skillLevel: 'Semua Level',
+      homebaseLocation: community.location,
+      venueAddress: community.location,
+      regularSchedule: 'Info jadwal di kegiatan klub',
+      hostName: hostName,
+      hostRole: 'Owner & Pengurus Klub',
+      bio: community.description.isEmpty
+          ? 'Komunitas ${community.category} di ${community.location}.'
+          : community.description,
+      highlights: defaultHighlights,
+      latitude: community.latitude ?? fallbackLat,
+      longitude: community.longitude ?? fallbackLon,
+    );
+  }
 
   /// Factory untuk membuat objek [Club] baru dari input form pengguna.
   /// Secara otomatis menentukan warna tema, ikon olahraga, banner, dan koordinat
@@ -67,34 +106,7 @@ class Club {
     );
   }
 
-  factory Club.fromManagedCommunity(ManagedCommunity community) {
-    final (accentColor, sportIcon, bannerImagePath, defaultHighlights) =
-        _themeForCategory(community.category);
-    final fallbackCoordinates = _coordinatesForLocation(community.location);
-
-    return Club(
-      name: community.name,
-      category: community.category,
-      accentColor: accentColor,
-      sportIcon: sportIcon,
-      bannerImagePath: bannerImagePath,
-      memberCount: 1,
-      rating: 0,
-      weeklySessions: 'Jadwal menyusul',
-      foundedYear: DateTime.now().year,
-      skillLevel: 'Semua Level',
-      homebaseLocation: community.location,
-      venueAddress: community.location,
-      regularSchedule: 'Jadwal menyusul',
-      hostName: 'Pengelola RECLUB',
-      hostRole: 'Pembuat Komunitas',
-      bio: community.description,
-      highlights: defaultHighlights,
-      latitude: community.latitude ?? fallbackCoordinates.$1,
-      longitude: community.longitude ?? fallbackCoordinates.$2,
-    );
-  }
-
+  final String? communityId;
   final String name;
   final String category;
   final Color accentColor;
