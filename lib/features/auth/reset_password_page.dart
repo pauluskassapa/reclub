@@ -17,6 +17,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _passwordController = TextEditingController();
   final _confirmationController = TextEditingController();
   bool _isLoading = false;
+  bool _passwordVisible = false;
+  bool _confirmationVisible = false;
   String? _errorMessage;
 
   @override
@@ -53,7 +55,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         (_) => false,
       );
     } on AuthException catch (error) {
-      if (mounted) setState(() => _errorMessage = error.message);
+      if (mounted) {
+        setState(() => _errorMessage = _friendlyAuthError(error));
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _errorMessage = 'Password gagal diperbarui. Coba lagi.');
@@ -61,6 +65,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  String _friendlyAuthError(AuthException error) {
+    final message = error.message.toLowerCase();
+    if (message.contains('password should be at least')) {
+      return 'Password minimal 6 karakter.';
+    }
+    if (message.contains('session') || message.contains('token')) {
+      return 'Tautan pemulihan sudah tidak berlaku. Minta tautan baru.';
+    }
+    return 'Password gagal diperbarui. Periksa koneksi lalu coba lagi.';
   }
 
   InputDecoration _decoration(String label) => InputDecoration(
@@ -107,8 +122,23 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   const SizedBox(height: 24),
                   TextFormField(
                     controller: _passwordController,
-                    obscureText: true,
-                    decoration: _decoration('Password baru'),
+                    enabled: !_isLoading,
+                    obscureText: !_passwordVisible,
+                    decoration: _decoration('Password baru').copyWith(
+                      suffixIcon: IconButton(
+                        tooltip: _passwordVisible
+                            ? 'Sembunyikan password'
+                            : 'Tampilkan password',
+                        onPressed: () => setState(
+                          () => _passwordVisible = !_passwordVisible,
+                        ),
+                        icon: Icon(
+                          _passwordVisible
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                      ),
+                    ),
                     validator: (value) {
                       if ((value ?? '').length < 6) {
                         return 'Password minimal 6 karakter.';
@@ -119,8 +149,26 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _confirmationController,
-                    obscureText: true,
-                    decoration: _decoration('Ulangi password baru'),
+                    enabled: !_isLoading,
+                    obscureText: !_confirmationVisible,
+                    decoration: _decoration(
+                      'Ulangi password baru',
+                    ).copyWith(
+                      suffixIcon: IconButton(
+                        tooltip: _confirmationVisible
+                            ? 'Sembunyikan password'
+                            : 'Tampilkan password',
+                        onPressed: () => setState(
+                          () => _confirmationVisible =
+                              !_confirmationVisible,
+                        ),
+                        icon: Icon(
+                          _confirmationVisible
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                      ),
+                    ),
                     validator: (value) {
                       if (value != _passwordController.text) {
                         return 'Password belum sama.';

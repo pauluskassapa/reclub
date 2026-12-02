@@ -19,7 +19,7 @@ class EventLocationField extends StatelessWidget {
           await Geolocator.isLocationServiceEnabled();
 
       if (!serviceEnabled) {
-        throw Exception(
+        throw const _EventLocationFailure(
           'Aktifkan GPS atau layanan lokasi perangkat.',
         );
       }
@@ -31,12 +31,12 @@ class EventLocationField extends StatelessWidget {
       }
 
       if (permission == LocationPermission.denied) {
-        throw Exception('Izin lokasi belum diberikan.');
+        throw const _EventLocationFailure('Izin lokasi belum diberikan.');
       }
 
       if (permission == LocationPermission.deniedForever) {
-        throw Exception(
-          'Izin lokasi diblokir. Aktifkan melalui pengaturan perangkat anda.',
+        throw const _EventLocationFailure(
+          'Izin lokasi diblokir. Aktifkan melalui pengaturan perangkat.',
         );
       }
 
@@ -56,12 +56,23 @@ class EventLocationField extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
         ),
       );
-    } catch (error) {
+    } on _EventLocationFailure catch (error) {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          content: Text(error.message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Lokasi gagal diambil. Periksa GPS dan izin lokasi, lalu coba lagi.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -138,4 +149,10 @@ class EventLocationField extends StatelessWidget {
       ],
     );
   }
+}
+
+class _EventLocationFailure implements Exception {
+  const _EventLocationFailure(this.message);
+
+  final String message;
 }

@@ -180,6 +180,14 @@ class _AuthPageState extends State<AuthPage> {
     if (message.contains('email not confirmed')) {
       return 'Verifikasi email kamu sebelum masuk.';
     }
+    if (message.contains('rate limit') ||
+        message.contains('too many requests')) {
+      return 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.';
+    }
+    if (message.contains('email_address_invalid') ||
+        message.contains('invalid email')) {
+      return 'Format email belum benar.';
+    }
     return error.message;
   }
 
