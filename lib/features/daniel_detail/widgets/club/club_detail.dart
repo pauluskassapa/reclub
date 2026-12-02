@@ -57,6 +57,18 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     }
   }
 
+  /// Mengecek apakah waktu selesai kegiatan sudah melewati waktu saat ini dalam O(1).
+  bool _isEventExpired(ManagedEvent event) {
+    final endsAt = DateTime(
+      event.dateTime.year,
+      event.dateTime.month,
+      event.dateTime.day,
+      event.endHour,
+      event.endMinute,
+    );
+    return endsAt.isBefore(DateTime.now());
+  }
+
   Future<void> _loadClubData() async {
     if (!mounted) return;
     setState(() => _isLoadingClubData = true);
@@ -90,7 +102,9 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
       final clubOnlyEvents = allEvents
           .where(
             (event) =>
-                event.isCommunityEvent && event.communityId == communityId,
+                event.isCommunityEvent &&
+                event.communityId == communityId &&
+                !_isEventExpired(event),
           )
           .toList(growable: false);
 
@@ -195,7 +209,8 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
                 .where(
                   (event) =>
                       event.isCommunityEvent &&
-                      event.communityId == communityId,
+                      event.communityId == communityId &&
+                      !_isEventExpired(event),
                 )
                 .toList(growable: false);
             setState(() => _clubEvents = filtered);
@@ -209,6 +224,23 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
   }
 
   void _handleJoinClubActivity(ManagedEvent event) {
+    if (_isEventExpired(event)) {
+      setState(() {
+        _clubEvents = _clubEvents
+            .where((item) => item.id != event.id && !_isEventExpired(item))
+            .toList(growable: false);
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Waktu kegiatan ini sudah berakhir.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
     if (!_isMember) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -276,7 +308,9 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
             ClubProfileSection(club: club),
             ClubActivitiesSection(
               clubName: club.name,
-              events: _clubEvents,
+              events: _clubEvents
+                  .where((event) => !_isEventExpired(event))
+                  .toList(growable: false),
               isLoading: _isLoadingClubData,
               isMember: _isMember,
               canCreateActivity: canCreateActivity,
