@@ -272,8 +272,10 @@ class _ClubActivityCard extends StatelessWidget {
     ];
     final dayName = weekdays[item.dateTime.weekday - 1];
     final monthName = months[item.dateTime.month - 1];
-    final start = '${item.startHour.toString().padLeft(2, '0')}.00';
-    final end = '${item.endHour.toString().padLeft(2, '0')}.00';
+    final start =
+        '${item.startHour.toString().padLeft(2, '0')}.${item.startMinute.toString().padLeft(2, '0')}';
+    final end =
+        '${item.endHour.toString().padLeft(2, '0')}.${item.endMinute.toString().padLeft(2, '0')}';
     return '$dayName, ${item.dateTime.day} $monthName · $start–$end WIB';
   }
 

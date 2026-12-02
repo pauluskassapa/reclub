@@ -421,7 +421,9 @@ class _CommunityChatBottomSheetState extends State<CommunityChatBottomSheet> {
                       itemCount: _messages.length,
                       itemBuilder: (context, index) {
                         final msg = _messages[index];
-                        final isMe = msg.senderName.contains('Daniel');
+                        final isMe =
+                            msg.senderName.trim().toLowerCase() ==
+                            _currentSenderName.trim().toLowerCase();
                         return _CommunityMessageBubble(
                           message: msg,
                           isMe: isMe,
@@ -572,12 +574,16 @@ class _CommunityMessageBubble extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  message.senderName,
-                  style: TextStyle(
-                    color: isMe ? Colors.white : AppColors.text,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Text(
+                    message.senderName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isMe ? Colors.white : AppColors.text,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),

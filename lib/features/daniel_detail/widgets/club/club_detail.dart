@@ -145,6 +145,32 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     final userId = _currentUserIdOrNull();
     final targetJoin = !_isMember;
 
+    if (!targetJoin) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Keluar dari Klub?'),
+          content: Text(
+            'Apakah kamu yakin ingin membatalkan keanggotaan di ${widget.club.name}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+              ),
+              child: const Text('Keluar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     setState(() {
       _isMember = targetJoin;
       if (_remoteMemberCount != null) {
@@ -223,7 +249,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     }
   }
 
-  void _handleJoinClubActivity(ManagedEvent event) {
+  Future<void> _handleJoinClubActivity(ManagedEvent event) async {
     if (_isEventExpired(event)) {
       setState(() {
         _clubEvents = _clubEvents
@@ -255,7 +281,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
       return;
     }
 
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => RegistrationPage(
           event: event,
@@ -264,6 +290,9 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
         ),
       ),
     );
+    if (mounted) {
+      await _loadClubData();
+    }
   }
 
   @override
@@ -271,8 +300,7 @@ class _ClubDetailPageState extends State<ClubDetailPage> {
     final club = widget.club;
     final currentMembers =
         _remoteMemberCount ?? (club.memberCount + (_isMember ? 1 : 0));
-    final bool canCreateActivity =
-        _resolvedCommunityId == null || _isClubManager;
+    final bool canCreateActivity = _isClubManager;
 
     return Scaffold(
       backgroundColor: AppColors.background,

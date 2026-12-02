@@ -22,6 +22,44 @@ class DetailImageHeader extends StatelessWidget {
   final VoidCallback onBackTap;
   final VoidCallback onFavoriteTap;
 
+  Widget _buildHeaderImage() {
+    final trimmed = imagePath.trim();
+    final isNetwork =
+        trimmed.startsWith('http://') || trimmed.startsWith('https://');
+
+    Widget fallbackBuilder(BuildContext context, Object error, StackTrace? st) {
+      return Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.secondary, AppColors.primary],
+          ),
+        ),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.sports_rounded,
+          color: Colors.white54,
+          size: 56,
+        ),
+      );
+    }
+
+    if (isNetwork) {
+      return Image.network(
+        trimmed,
+        fit: BoxFit.cover,
+        errorBuilder: fallbackBuilder,
+      );
+    }
+
+    return Image.asset(
+      trimmed,
+      fit: BoxFit.cover,
+      errorBuilder: fallbackBuilder,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isFull = remainingSlots <= 0;
@@ -32,10 +70,7 @@ class DetailImageHeader extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            imagePath,
-            fit: BoxFit.cover,
-          ),
+          _buildHeaderImage(),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
